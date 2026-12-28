@@ -169,7 +169,24 @@ window.UnmatchedI18n = (function () {
       draftPoolCount: '{n} مبارز در استخر انتخاب',
       draftErrPool: 'تعداد مبارزان انتخاب‌شده در فیلتر جعبه‌ها کافی نیست (حداقل {n} مبارز لازم است).',
       draftErrSelectAll: 'لطفاً برای همه جایگاه‌ها یک مبارز انتخاب کنید.',
-      draftHandoffToast: 'ترکیب درفت به صفحه ثبت نبرد منتقل شد!'
+      draftHandoffToast: 'ترکیب درفت به صفحه ثبت نبرد منتقل شد!',
+
+      modeFFA3: '🔥 ۳ نفره (FFA)',
+      modeFFA4: '💥 ۴ نفره (FFA)',
+      rankFFA: 'بازیکنان FFA',
+      ffaPlayerSlot: 'بازیکن {n}',
+      ffaPlacementLbl: 'رتبه پایان بازی',
+      place1: '🥇 نفر اول (برنده)',
+      place2: '🥈 نفر دوم',
+      place3: '🥉 نفر سوم',
+      place4: '4️⃣ نفر چهارم',
+      ffaHint: 'رتبه هر بازیکن را بر اساس ترتیب حذف مشخص کنید (اگر فقط برنده مهم است، بقیه را روی نفر دوم بگذارید).',
+      errNeedWinner: 'در حالت FFA حداقل یک بازیکن باید رتبه اول (برنده) داشته باشد!',
+      draftStepBanPlayer: 'نوبت بازیکن {team}: یک مبارز را حذف (Ban) کنید',
+      draftStepPickPlayer: 'نوبت بازیکن {team}: مبارز خود را انتخاب (Pick) کنید',
+      draftPickedPlayerTag: 'بازیکن {team}',
+      draftEloSpread: 'بازه اختلاف Elo:',
+      mapMaxPlayersLabel: 'حداکثر بازیکن'
     },
     en: {
       brandSub: 'Elo Rankings & Battle Analytics',
@@ -337,7 +354,24 @@ window.UnmatchedI18n = (function () {
       draftPoolCount: '{n} fighters in pool',
       draftErrPool: 'Not enough fighters in selected sets (need at least {n}).',
       draftErrSelectAll: 'Please pick a fighter for every slot first.',
-      draftHandoffToast: 'Draft loaded into Log Match arena!'
+      draftHandoffToast: 'Draft loaded into Log Match arena!',
+
+      modeFFA3: '🔥 3P FFA',
+      modeFFA4: '💥 4P FFA',
+      rankFFA: 'FFA Players',
+      ffaPlayerSlot: 'Player {n}',
+      ffaPlacementLbl: 'Final Placement',
+      place1: '🥇 1st (Winner)',
+      place2: '🥈 2nd Place',
+      place3: '🥉 3rd Place',
+      place4: '4️⃣ 4th Place',
+      ffaHint: 'Set each player placement by elimination order (or set the winner to 1st and leave others tied at 2nd).',
+      errNeedWinner: 'At least one player must be ranked 1st (Winner) in FFA!',
+      draftStepBanPlayer: 'Player {team} Turn: BAN a Fighter',
+      draftStepPickPlayer: 'Player {team} Turn: PICK a Fighter',
+      draftPickedPlayerTag: 'P{team}',
+      draftEloSpread: 'Elo Spread:',
+      mapMaxPlayersLabel: 'Max Players'
     }
   };
 

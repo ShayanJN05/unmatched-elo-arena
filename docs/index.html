@@ -60,9 +60,11 @@
             <span style="font-size:0.76rem;color:var(--muted)" data-i18n="logSubtitle">محاسبه خودکار Elo</span>
           </div>
 
-          <div class="segmented" id="mode-selector">
+          <div class="segmented segmented-4" id="mode-selector">
             <button type="button" class="active" data-mode="1v1" data-i18n="mode1v1">⚔️ دوئل تک‌به‌تک (1v1)</button>
             <button type="button" data-mode="2v2" data-i18n="mode2v2">🛡️ نبرد تیمی (2v2)</button>
+            <button type="button" data-mode="ffa3" data-i18n="modeFFA3">🔥 ۳ نفره (FFA)</button>
+            <button type="button" data-mode="ffa4" data-i18n="modeFFA4">💥 ۴ نفره (FFA)</button>
           </div>
 
           <div class="grid-2">
@@ -80,6 +82,7 @@
             </div>
           </div>
 
+          <div id="team-arena-wrap">
           <div class="arena-grid">
             <!-- Team 1 -->
             <div class="team-box" id="team-box-1">
@@ -148,6 +151,13 @@
             <button type="button" class="winner-btn" id="win-btn-2" data-winner="2" data-i18n="winTeam2">🏆 پیروزی تیم ۲</button>
           </div>
 
+          </div>
+
+          <div id="ffa-arena-wrap" class="hidden">
+            <div class="ffa-hint" data-i18n="ffaHint">رتبه هر بازیکن را بر اساس ترتیب حذف مشخص کنید (اگر فقط برنده مهم است، بقیه را روی نفر دوم بگذارید).</div>
+            <div class="arena-grid" id="ffa-arena-grid"></div>
+          </div>
+
           <label for="match-notes" data-i18n="notesLabel">یادداشت نبرد (اختیاری)</label>
           <input type="text" id="match-notes" data-i18n-placeholder="notesPlaceholder" placeholder="مثلاً: پیروزی نفس‌گیر با ۱ جون باقی‌مانده!" />
 
@@ -163,9 +173,11 @@
             <span id="draft-pool-count" style="font-size:0.76rem;color:var(--muted)"></span>
           </div>
 
-          <div class="segmented" id="draft-mode-selector">
+          <div class="segmented segmented-4" id="draft-mode-selector">
             <button type="button" class="active" data-dmode="1v1" data-i18n="mode1v1">⚔️ دوئل تک‌به‌تک (1v1)</button>
             <button type="button" data-dmode="2v2" data-i18n="mode2v2">🛡️ نبرد تیمی (2v2)</button>
+            <button type="button" data-dmode="ffa3" data-i18n="modeFFA3">🔥 ۳ نفره (FFA)</button>
+            <button type="button" data-dmode="ffa4" data-i18n="modeFFA4">💥 ۴ نفره (FFA)</button>
           </div>
 
           <div class="segmented" id="draft-format-selector">
@@ -203,9 +215,10 @@
             <span class="card-title-accent" data-i18n="rankTitle">جدول رتبه‌بندی آرنا</span>
             <span style="font-size:0.76rem;color:var(--muted)" data-i18n="rankSubtitle">برای نمودار و تم کلیک کنید</span>
           </div>
-          <div class="segmented" id="rank-selector">
+          <div class="segmented segmented-4" id="rank-selector">
             <button type="button" class="active" data-rank="p1v1" data-i18n="rank1v1">بازیکنان 1v1</button>
             <button type="button" data-rank="p2v2" data-i18n="rank2v2">بازیکنان 2v2</button>
+            <button type="button" data-rank="pffa" data-i18n="rankFFA">بازیکنان FFA</button>
             <button type="button" data-rank="fighters" data-i18n="rankFighters">مبارزان (Tier List)</button>
           </div>
           <div id="rank-list"></div>

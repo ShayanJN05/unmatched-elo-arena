@@ -23,4 +23,26 @@ assert.strictEqual(t4.expected1, 50);
 assert.deepStrictEqual(t4.deltas1, [14, 14]);
 assert.deepStrictEqual(t4.deltas2, [-14, -14]);
 
-console.log('✅ All Elo tests passed!');
+
+// Test 5: 3-player FFA ranked elimination order (equal ratings)
+const ffa3 = Elo.calculateFFA([
+  { rating: 1200, games: 15, placement: 1 },
+  { rating: 1200, games: 15, placement: 2 },
+  { rating: 1200, games: 15, placement: 3 }
+]);
+assert.strictEqual(ffa3.deltas[0], 14);
+assert.strictEqual(ffa3.deltas[1], 0);
+assert.strictEqual(ffa3.deltas[2], -14);
+
+// Test 6: 4-player FFA winner-only ties (1st beats all, 3 others tie for 2nd)
+const ffa4Tie = Elo.calculateFFA([
+  { rating: 1200, games: 15, placement: 1 },
+  { rating: 1200, games: 15, placement: 2 },
+  { rating: 1200, games: 15, placement: 2 },
+  { rating: 1200, games: 15, placement: 2 }
+]);
+assert.strictEqual(ffa4Tie.deltas[0], 14);
+assert.ok(ffa4Tie.deltas[1] < 0 && ffa4Tie.deltas[1] === ffa4Tie.deltas[2] && ffa4Tie.deltas[2] === ffa4Tie.deltas[3]);
+
+console.log('✅ All Elo (1v1, 2v2, FFA) tests passed!');
+

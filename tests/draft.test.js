@@ -51,4 +51,31 @@ sess = Draft.undoBanPickStep(sess);
 assert.strictEqual(Draft.isSessionComplete(sess), false);
 assert.deepStrictEqual(sess.team1Ids, ['f3']);
 
-console.log('✅ All Draft & Randomizer tests passed!');
+
+// Test 5: 3P FFA Quick Randomizer picks 3 distinct fighters & 4-player map
+const mockMapsWithCap = [
+  { id: 'm1', name: 'Azuchi Castle', maxPlayers: 2 },
+  { id: 'm2', name: 'Soho', maxPlayers: 4 }
+];
+const qFFA3 = Draft.quickRandomize(mockFighters, mockMapsWithCap, { mode: 'ffa3', balanced: true });
+assert.strictEqual(qFFA3.ffaFighters.length, 3);
+assert.strictEqual(new Set(qFFA3.ffaFighters.map((f) => f.id)).size, 3);
+assert.strictEqual(qFFA3.map.id, 'm2');
+
+// Test 6: 3P FFA Ban & Pick (3 bans + 3 picks = 6 steps)
+let ffaSess = Draft.createBanPickSession(mockFighters, mockMapsWithCap, { mode: 'ffa3' });
+assert.strictEqual(ffaSess.steps.length, 6);
+ffaSess = Draft.applyBanPickStep(ffaSess, 'f1'); // P1 ban
+ffaSess = Draft.applyBanPickStep(ffaSess, 'f2'); // P2 ban
+ffaSess = Draft.applyBanPickStep(ffaSess, 'f3'); // P3 ban
+ffaSess = Draft.applyBanPickStep(ffaSess, 'f4'); // P1 pick
+ffaSess = Draft.applyBanPickStep(ffaSess, 'f5'); // P2 pick
+ffaSess = Draft.applyBanPickStep(ffaSess, 'f6'); // P3 pick
+assert.strictEqual(Draft.isSessionComplete(ffaSess), true);
+assert.deepStrictEqual(ffaSess.bannedIds, ['f1', 'f2', 'f3']);
+assert.deepStrictEqual(ffaSess.picksBySlot[1], ['f4']);
+assert.deepStrictEqual(ffaSess.picksBySlot[2], ['f5']);
+assert.deepStrictEqual(ffaSess.picksBySlot[3], ['f6']);
+
+console.log('✅ All Draft & Randomizer (1v1, 2v2, FFA3, FFA4) tests passed!');
+

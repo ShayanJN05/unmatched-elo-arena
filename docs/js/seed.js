@@ -28,11 +28,11 @@ window.SEED_DATA = {
     { id: 'f_leshen', name: 'Ancient Leshen', setName: 'The Witcher: Steel & Silver', role: 'Ranged' }
   ],
   maps: [
-    { id: 'm_hanging_gardens', name: 'Hanging Gardens', setName: 'Battle of Legends, Vol. 2' },
-    { id: 'm_azuchi_castle', name: 'Azuchi Castle', setName: "Sun's Origin" },
-    { id: 'm_soho', name: 'Soho', setName: 'Cobble & Fog' },
-    { id: 'm_baskerville', name: 'Baskerville Manor', setName: 'Cobble & Fog' },
-    { id: 'm_kaer_morhen', name: 'Kaer Morhen', setName: 'The Witcher: Steel & Silver' },
-    { id: 'm_fayrlund', name: 'Fayrlund Forest', setName: 'The Witcher: Steel & Silver' }
+    { id: 'm_hanging_gardens', name: 'Hanging Gardens', setName: 'Battle of Legends, Vol. 2', maxPlayers: 4 },
+    { id: 'm_azuchi_castle', name: 'Azuchi Castle', setName: "Sun's Origin", maxPlayers: 2 },
+    { id: 'm_soho', name: 'Soho', setName: 'Cobble & Fog', maxPlayers: 4 },
+    { id: 'm_baskerville', name: 'Baskerville Manor', setName: 'Cobble & Fog', maxPlayers: 4 },
+    { id: 'm_kaer_morhen', name: 'Kaer Morhen', setName: 'The Witcher: Steel & Silver', maxPlayers: 4 },
+    { id: 'm_fayrlund', name: 'Fayrlund Forest', setName: 'The Witcher: Steel & Silver', maxPlayers: 4 }
   ]
 };

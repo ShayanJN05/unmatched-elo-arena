@@ -114,6 +114,9 @@ window.UnmatchedDB = (function () {
       wins1v1: 0,
       games2v2: 0,
       wins2v2: 0,
+      eloFFA: EloEngine.BASE_ELO,
+      gamesFFA: 0,
+      winsFFA: 0,
       createdAt: Date.now()
     };
     return put('players', player);
@@ -142,13 +145,14 @@ window.UnmatchedDB = (function () {
     return put('fighters', fighter);
   }
 
-  async function addMap(name, setName) {
+  async function addMap(name, setName, maxPlayers = 4) {
     const clean = name.trim();
     if (!clean) throw new Error(UnmatchedI18n.t('errEmptyMap'));
     const map = {
       id: uid('m'),
       name: clean,
       setName: setName.trim() || 'Custom',
+      maxPlayers: Number(maxPlayers) || 4,
       games: 0
     };
     return put('maps', map);
@@ -171,6 +175,9 @@ window.UnmatchedDB = (function () {
       p.wins1v1 = 0;
       p.games2v2 = 0;
       p.wins2v2 = 0;
+      p.eloFFA = EloEngine.BASE_ELO;
+      p.gamesFFA = 0;
+      p.winsFFA = 0;
       if (!p.avatarId) p.avatarId = 'av_crown';
       pMap.set(p.id, p);
     });
@@ -311,6 +318,43 @@ window.UnmatchedDB = (function () {
 
           updatedParticipants.push(pt);
         });
+      } else if ((match.mode === 'ffa3' || match.mode === 'ffa4') && pts.length >= 3) {
+        const validPts = pts.filter((pt) => pMap.has(pt.playerId) && fMap.has(pt.fighterId));
+        if (validPts.length < 3) continue;
+
+        const pEntries = validPts.map((pt) => {
+          const p = pMap.get(pt.playerId);
+          return { rating: p.eloFFA, games: p.gamesFFA, placement: pt.placement || (pt.isWinner ? 1 : 2) };
+        });
+        const fEntries = validPts.map((pt) => {
+          const f = fMap.get(pt.fighterId);
+          return { rating: f.elo, games: f.games, placement: pt.placement || (pt.isWinner ? 1 : 2) };
+        });
+
+        const pRes = EloEngine.calculateFFA(pEntries);
+        const fRes = EloEngine.calculateFFA(fEntries);
+
+        validPts.forEach((pt, idx) => {
+          const p = pMap.get(pt.playerId);
+          const f = fMap.get(pt.fighterId);
+          const place = pt.placement || (pt.isWinner ? 1 : 2);
+          pt.placement = place;
+          pt.isWinner = place === 1;
+          pt.eloBefore = p.eloFFA;
+          pt.eloAfter = pRes.newRatings[idx];
+          pt.fighterEloBefore = f.elo;
+          pt.fighterEloAfter = fRes.newRatings[idx];
+
+          p.eloFFA = pRes.newRatings[idx];
+          p.gamesFFA += 1;
+          if (pt.isWinner) p.winsFFA += 1;
+
+          f.elo = fRes.newRatings[idx];
+          f.games += 1;
+          if (pt.isWinner) f.wins += 1;
+
+          updatedParticipants.push(pt);
+        });
       }
     }
 
@@ -326,7 +370,7 @@ window.UnmatchedDB = (function () {
     });
   }
 
-  async function recordMatch({ mode, mapId, firstPlayerTeam, winnerTeam, team1, team2, notes = '' }) {
+  async function recordMatch({ mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '' }) {
     const matchId = uid('match');
     const match = {
       id: matchId,
@@ -339,34 +383,53 @@ window.UnmatchedDB = (function () {
     };
 
     const parts = [];
-    team1.forEach((entry) => {
-      parts.push({
-        id: uid('pt'),
-        matchId,
-        playerId: entry.playerId,
-        fighterId: entry.fighterId,
-        team: 1,
-        isWinner: winnerTeam === 1,
-        eloBefore: EloEngine.BASE_ELO,
-        eloAfter: EloEngine.BASE_ELO,
-        fighterEloBefore: EloEngine.BASE_ELO,
-        fighterEloAfter: EloEngine.BASE_ELO
+    if (mode === 'ffa3' || mode === 'ffa4') {
+      ffaEntries.forEach((entry, idx) => {
+        const place = Number(entry.placement) || 2;
+        parts.push({
+          id: uid('pt'),
+          matchId,
+          playerId: entry.playerId,
+          fighterId: entry.fighterId,
+          team: idx + 1,
+          placement: place,
+          isWinner: place === 1,
+          eloBefore: EloEngine.BASE_ELO,
+          eloAfter: EloEngine.BASE_ELO,
+          fighterEloBefore: EloEngine.BASE_ELO,
+          fighterEloAfter: EloEngine.BASE_ELO
+        });
       });
-    });
-    team2.forEach((entry) => {
-      parts.push({
-        id: uid('pt'),
-        matchId,
-        playerId: entry.playerId,
-        fighterId: entry.fighterId,
-        team: 2,
-        isWinner: winnerTeam === 2,
-        eloBefore: EloEngine.BASE_ELO,
-        eloAfter: EloEngine.BASE_ELO,
-        fighterEloBefore: EloEngine.BASE_ELO,
-        fighterEloAfter: EloEngine.BASE_ELO
+    } else {
+      team1.forEach((entry) => {
+        parts.push({
+          id: uid('pt'),
+          matchId,
+          playerId: entry.playerId,
+          fighterId: entry.fighterId,
+          team: 1,
+          isWinner: winnerTeam === 1,
+          eloBefore: EloEngine.BASE_ELO,
+          eloAfter: EloEngine.BASE_ELO,
+          fighterEloBefore: EloEngine.BASE_ELO,
+          fighterEloAfter: EloEngine.BASE_ELO
+        });
       });
-    });
+      team2.forEach((entry) => {
+        parts.push({
+          id: uid('pt'),
+          matchId,
+          playerId: entry.playerId,
+          fighterId: entry.fighterId,
+          team: 2,
+          isWinner: winnerTeam === 2,
+          eloBefore: EloEngine.BASE_ELO,
+          eloAfter: EloEngine.BASE_ELO,
+          fighterEloBefore: EloEngine.BASE_ELO,
+          fighterEloAfter: EloEngine.BASE_ELO
+        });
+      });
+    }
 
     await put('matches', match);
     for (const pt of parts) {
@@ -456,6 +519,21 @@ window.UnmatchedDB = (function () {
       { mode: '2v2', mapId: 'm_fayrlund', firstPlayerTeam: 2, winnerTeam: 2,
         team1: [{ playerId: p1.id, fighterId: 'f_leshen' }, { playerId: p4.id, fighterId: 'f_bloody_mary' }],
         team2: [{ playerId: p2.id, fighterId: 'f_sun_wukong' }, { playerId: p3.id, fighterId: 'f_achilles' }]
+      },
+      { mode: 'ffa3', mapId: 'm_soho', firstPlayerTeam: 1,
+        ffaEntries: [
+          { playerId: p1.id, fighterId: 'f_geralt', placement: 1 },
+          { playerId: p2.id, fighterId: 'f_sherlock', placement: 2 },
+          { playerId: p3.id, fighterId: 'f_achilles', placement: 3 }
+        ]
+      },
+      { mode: 'ffa4', mapId: 'm_hanging_gardens', firstPlayerTeam: 3,
+        ffaEntries: [
+          { playerId: p4.id, fighterId: 'f_ciri', placement: 1 },
+          { playerId: p1.id, fighterId: 'f_sun_wukong', placement: 2 },
+          { playerId: p3.id, fighterId: 'f_oda_nobunaga', placement: 3 },
+          { playerId: p2.id, fighterId: 'f_dracula', placement: 4 }
+        ]
       }
     ];
 

@@ -61,11 +61,44 @@
     };
   }
 
+  /**
+   * Pairwise Multiplayer Elo for Free-for-All (3P, 4P, etc.).
+   * Supports both full elimination order (1, 2, 3, 4) and winner-only ties (1, 2, 2, 2).
+   * @param {Array<{rating: number, games: number, placement: number}>} entries
+   */
+  function calculateFFA(entries) {
+    const n = entries.length;
+    if (n < 2) {
+      return {
+        newRatings: entries.map((e) => e.rating),
+        deltas: entries.map(() => 0)
+      };
+    }
+
+    const deltas = entries.map((p, i) => {
+      let scoreSum = 0;
+      let expectedSum = 0;
+      for (let j = 0; j < n; j++) {
+        if (i === j) continue;
+        const opp = entries[j];
+        expectedSum += expectedScore(p.rating, opp.rating);
+        if (p.placement < opp.placement) scoreSum += 1;
+        else if (p.placement === opp.placement) scoreSum += 0.5;
+      }
+      const k = getKFactor(p.games || 0);
+      return Math.round((k / (n - 1)) * (scoreSum - expectedSum));
+    });
+
+    const newRatings = entries.map((p, i) => p.rating + deltas[i]);
+    return { newRatings, deltas };
+  }
+
   return {
     BASE_ELO,
     getKFactor,
     expectedScore,
     calculate1v1,
-    calculate2v2
+    calculate2v2,
+    calculateFFA
   };
 }));

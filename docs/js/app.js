@@ -48,10 +48,139 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  const isFFAMode = (m) => m === 'ffa3' || m === 'ffa4';
+  const getFFACount = (m) => (m === 'ffa4' ? 4 : 3);
+
+  function updateFirstPlayerOptions() {
+    const sel = document.getElementById('match-first');
+    const prev = sel.value;
+    if (isFFAMode(state.mode)) {
+      const count = getFFACount(state.mode);
+      let opts = `<option value="">${t('firstUnknown')}</option>`;
+      for (let i = 1; i <= count; i++) {
+        opts += `<option value="${i}">${t('ffaPlayerSlot', { n: i })}</option>`;
+      }
+      sel.innerHTML = opts;
+    } else {
+      sel.innerHTML = `
+        <option value="">${t('firstUnknown')}</option>
+        <option value="1">${t('firstTeam1')}</option>
+        <option value="2">${t('firstTeam2')}</option>
+      `;
+    }
+    if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+  }
+
+  function renderFFAArenaSlots(presetFighters = null) {
+    const grid = document.getElementById('ffa-arena-grid');
+    if (!grid || !isFFAMode(state.mode)) return;
+    const count = getFFACount(state.mode);
+    const locale = UnmatchedI18n.getLang() === 'fa' ? 'fa' : 'en';
+    const sortedFighters = [...state.fighters].sort((a, b) => a.name.localeCompare(b.name));
+    const sortedPlayers = [...state.players].sort((a, b) => a.name.localeCompare(b.name, locale));
+
+    // Preserve previous selections if rebuilding
+    const prevSelections = [];
+    for (let i = 1; i <= count; i++) {
+      prevSelections.push({
+        p: document.getElementById(`ffa-p${i}`)?.value || (sortedPlayers[i - 1]?.id || ''),
+        f: (presetFighters && presetFighters[i - 1]) || document.getElementById(`ffa-f${i}`)?.value || (sortedFighters[i - 1]?.id || ''),
+        place: document.getElementById(`ffa-place${i}`)?.value || String(i)
+      });
+    }
+
+    const placeOpts = (selected) => {
+      const labels = [t('place1'), t('place2'), t('place3'), t('place4')].slice(0, count);
+      return labels.map((lbl, idx) => `<option value="${idx + 1}" ${String(idx + 1) === String(selected) ? 'selected' : ''}>${lbl}</option>`).join('');
+    };
+
+    const pOpts = (selected) => sortedPlayers.length === 0
+      ? `<option value="">${t('addFirstOption')}</option>`
+      : sortedPlayers.map((p) => `<option value="${p.id}" ${p.id === selected ? 'selected' : ''}>${p.name}</option>`).join('');
+
+    const fOpts = (selected) => sortedFighters.map((f) => `<option value="${f.id}" ${f.id === selected ? 'selected' : ''}>${f.name} [${f.role === 'Melee' ? '⚔️ Melee' : '🏹 Ranged'}]</option>`).join('');
+
+    grid.innerHTML = Array.from({ length: count }, (_, idx) => {
+      const n = idx + 1;
+      const cur = prevSelections[idx];
+      return `
+        <div class="team-box" id="ffa-box-${n}">
+          <div class="team-watermark" id="ffa-wm-${n}"></div>
+          <div class="team-header">
+            <span>${t('ffaPlayerSlot', { n })}</span>
+            <span class="fighter-mini-badge" id="ffa-badge-${n}"></span>
+          </div>
+          <div class="player-preview-strip" id="ffa-preview-${n}"></div>
+          <div class="grid-2">
+            <div>
+              <label for="ffa-p${n}">${t('playerLabel')}</label>
+              <select id="ffa-p${n}">${pOpts(cur.p)}</select>
+            </div>
+            <div>
+              <label for="ffa-f${n}">${t('characterLabel')}</label>
+              <select id="ffa-f${n}">${fOpts(cur.f)}</select>
+            </div>
+          </div>
+          <div>
+            <label for="ffa-place${n}">${t('ffaPlacementLbl')}</label>
+            <select id="ffa-place${n}">${placeOpts(cur.place)}</select>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    for (let i = 1; i <= count; i++) {
+      document.getElementById(`ffa-p${i}`).addEventListener('change', updateFFACardsSkin);
+      document.getElementById(`ffa-f${i}`).addEventListener('change', updateFFACardsSkin);
+    }
+    updateFFACardsSkin();
+  }
+
+  function updateFFACardsSkin() {
+    if (!isFFAMode(state.mode)) return;
+    const count = getFFACount(state.mode);
+    const pMap = new Map(state.players.map((p) => [p.id, p]));
+    const fMap = new Map(state.fighters.map((f) => [f.id, f]));
+
+    for (let i = 1; i <= count; i++) {
+      const pId = document.getElementById(`ffa-p${i}`)?.value;
+      const fId = document.getElementById(`ffa-f${i}`)?.value;
+      const theme = UnmatchedThemes.getTheme(fId);
+      const fighter = fMap.get(fId);
+      const player = pMap.get(pId);
+
+      const box = document.getElementById(`ffa-box-${i}`);
+      if (box) box.style.setProperty('--team-color', theme.primary);
+      const wm = document.getElementById(`ffa-wm-${i}`);
+      if (wm) wm.innerHTML = theme.emblem;
+      const badge = document.getElementById(`ffa-badge-${i}`);
+      if (badge) badge.innerHTML = fighter ? `${theme.emblem}<span>${fighter.name}</span>` : `<span>${t('selectFighterBadge')}</span>`;
+      const prev = document.getElementById(`ffa-preview-${i}`);
+      if (prev) {
+        if (player) {
+          prev.innerHTML = `
+            ${UnmatchedAvatars.renderHTML(player.avatarId, 'av-sm')}
+            <strong style="color:var(--text)">${player.name}</strong>
+            <span style="margin-inline-start:auto;color:var(--accent);font-weight:800;">FFA Elo ${player.eloFFA ?? 1200}</span>
+          `;
+        } else {
+          prev.innerHTML = `<span>${t('noPlayersPreview')}</span>`;
+        }
+      }
+    }
+  }
+
   function updateModeLabels() {
+    const isFFA = isFFAMode(state.mode);
     const is2v2 = state.mode === '2v2';
+    document.getElementById('team-arena-wrap').classList.toggle('hidden', isFFA);
+    document.getElementById('ffa-arena-wrap').classList.toggle('hidden', !isFFA);
+    document.getElementById('t1-slot2').classList.toggle('hidden', !is2v2);
+    document.getElementById('t2-slot2').classList.toggle('hidden', !is2v2);
     document.getElementById('t1-label').textContent = is2v2 ? t('team1Label') : t('fighter1Label');
     document.getElementById('t2-label').textContent = is2v2 ? t('team2Label') : t('fighter2Label');
+    updateFirstPlayerOptions();
+    if (isFFA) renderFFAArenaSlots();
   }
 
   function renderAllDynamicViews() {
@@ -103,7 +232,7 @@
     const sortedFighters = [...state.fighters].sort((a, b) => a.name.localeCompare(b.name));
     const sortedPlayers = [...state.players].sort((a, b) => a.name.localeCompare(b.name, locale));
 
-    fillSelect('match-map', state.maps, (m) => `${m.name} (${m.setName})`);
+    fillSelect('match-map', state.maps, (m) => `${m.name} (${m.setName})${(m.maxPlayers || 4) === 2 ? ' [2P]' : ' [2-4P]'}`);
     ['t1-p1', 't1-p2', 't2-p1', 't2-p2', 'h2h-p1', 'h2h-p2'].forEach((id) => {
       fillSelect(id, sortedPlayers, (p) => p.name);
     });
@@ -192,21 +321,25 @@
         `;
       }).join('');
     } else {
-      const is1v1 = state.rankTab === 'p1v1';
+      const modeKey = state.rankTab === 'p1v1' ? '1v1' : (state.rankTab === 'p2v2' ? '2v2' : 'ffa');
       if (state.players.length === 0) {
         list.innerHTML = `<div class="empty-state">${t('noPlayersRank')}</div>`;
         return;
       }
-      const sorted = [...state.players].sort((a, b) => (is1v1 ? b.elo1v1 - a.elo1v1 : b.elo2v2 - a.elo2v2));
+      const getElo = (p) => modeKey === '1v1' ? p.elo1v1 : (modeKey === '2v2' ? p.elo2v2 : (p.eloFFA ?? 1200));
+      const getGames = (p) => modeKey === '1v1' ? p.games1v1 : (modeKey === '2v2' ? p.games2v2 : (p.gamesFFA || 0));
+      const getWins = (p) => modeKey === '1v1' ? p.wins1v1 : (modeKey === '2v2' ? p.wins2v2 : (p.winsFFA || 0));
+
+      const sorted = [...state.players].sort((a, b) => getElo(b) - getElo(a));
       list.innerHTML = sorted.map((p, idx) => {
-        const games = is1v1 ? p.games1v1 : p.games2v2;
-        const wins = is1v1 ? p.wins1v1 : p.wins2v2;
-        const elo = is1v1 ? p.elo1v1 : p.elo2v2;
+        const games = getGames(p);
+        const wins = getWins(p);
+        const elo = getElo(p);
         const wr = games ? Math.round((wins / games) * 100) : 0;
         const topClass = idx < 3 ? `top-${idx + 1}` : '';
         const av = UnmatchedAvatars.getById(p.avatarId);
         return `
-          <div class="rank-item" style="--item-accent:${av.ring}" data-type="player" data-mode="${is1v1 ? '1v1' : '2v2'}" data-id="${p.id}">
+          <div class="rank-item" style="--item-accent:${av.ring}" data-type="player" data-mode="${modeKey}" data-id="${p.id}">
             <div class="rank-left">
               <div class="rank-num ${topClass}">${idx + 1}</div>
               ${UnmatchedAvatars.renderHTML(p.avatarId, 'av-md')}
@@ -243,7 +376,11 @@
     const fighterMap = new Map(state.fighters.map((f) => [f.id, f]));
 
     const myParts = state.participants
-      .filter((pt) => pt.playerId === playerId && matchMap.get(pt.matchId)?.mode === mode)
+      .filter((pt) => {
+        if (pt.playerId !== playerId) return false;
+        const mMode = matchMap.get(pt.matchId)?.mode;
+        return mode === 'ffa' ? isFFAMode(mMode) : mMode === mode;
+      })
       .sort((a, b) => (matchMap.get(a.matchId)?.timestamp || 0) - (matchMap.get(b.matchId)?.timestamp || 0));
 
     const fCounts = {};
@@ -251,9 +388,9 @@
     const favEntry = Object.entries(fCounts).sort((a, b) => b[1] - a[1])[0];
     const favName = favEntry ? (fighterMap.get(favEntry[0])?.name || '-') : '-';
 
-    const elo = mode === '1v1' ? player.elo1v1 : player.elo2v2;
-    const games = mode === '1v1' ? player.games1v1 : player.games2v2;
-    const wins = mode === '1v1' ? player.wins1v1 : player.wins2v2;
+    const elo = mode === '1v1' ? player.elo1v1 : (mode === '2v2' ? player.elo2v2 : (player.eloFFA ?? 1200));
+    const games = mode === '1v1' ? player.games1v1 : (mode === '2v2' ? player.games2v2 : (player.gamesFFA || 0));
+    const wins = mode === '1v1' ? player.wins1v1 : (mode === '2v2' ? player.wins2v2 : (player.winsFFA || 0));
     const wr = games ? Math.round((wins / games) * 100) : 0;
 
     document.getElementById('modal-title').textContent = t('profileTitle', { name: player.name, mode });
@@ -344,8 +481,14 @@
 
   function renderAnalytics() {
     const totalMatches = state.matches.length;
-    const withFirst = state.matches.filter((m) => m.firstPlayerTeam === 1 || m.firstPlayerTeam === 2);
-    const firstWins = withFirst.filter((m) => m.firstPlayerTeam === m.winnerTeam).length;
+    const withFirst = state.matches.filter((m) => Boolean(m.firstPlayerTeam));
+    const firstWins = withFirst.filter((m) => {
+      if (isFFAMode(m.mode)) {
+        const winnerPt = state.participants.find((pt) => pt.matchId === m.id && pt.isWinner);
+        return winnerPt && winnerPt.team === m.firstPlayerTeam;
+      }
+      return m.firstPlayerTeam === m.winnerTeam;
+    }).length;
     const firstWr = withFirst.length ? Math.round((firstWins / withFirst.length) * 100) + '%' : '-';
 
     document.getElementById('global-stats').innerHTML = `
@@ -436,8 +579,15 @@
       const pt1 = pts.find((pt) => pt.playerId === p1Id);
       const pt2 = pts.find((pt) => pt.playerId === p2Id);
       if (pt1 && pt2 && pt1.team !== pt2.team) {
-        if (pt1.isWinner) p1Wins += 1;
-        else if (pt2.isWinner) p2Wins += 1;
+        if (isFFAMode(m.mode)) {
+          const pl1 = pt1.placement || (pt1.isWinner ? 1 : 2);
+          const pl2 = pt2.placement || (pt2.isWinner ? 1 : 2);
+          if (pl1 < pl2) p1Wins += 1;
+          else if (pl2 < pl1) p2Wins += 1;
+        } else {
+          if (pt1.isWinner) p1Wins += 1;
+          else if (pt2.isWinner) p2Wins += 1;
+        }
       }
     });
 
@@ -516,14 +666,38 @@
         `;
       };
 
+      let rowsHTML = '';
+      if (isFFAMode(match.mode)) {
+        const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+        const sortedPts = [...pts].sort((a, b) => (a.placement || 9) - (b.placement || 9));
+        rowsHTML = sortedPts.map((pt) => {
+          const p = pMap.get(pt.playerId);
+          const f = fMap.get(pt.fighterId);
+          const pl = pt.placement || (pt.isWinner ? 1 : 2);
+          const d = pt.eloAfter - pt.eloBefore;
+          return `
+            <div class="match-row ${pl === 1 ? 'winner' : ''}">
+              <div class="match-participants">
+                <span class="ffa-place-pill">${medals[pl - 1] || `#${pl}`}</span>
+                ${UnmatchedAvatars.renderHTML(p?.avatarId, 'av-sm')}
+                <span><strong>${p?.name || '?'}</strong> <span style="color:var(--muted)">(${f?.name || '?'})</span></span>
+              </div>
+              <span dir="ltr" class="${d >= 0 ? 'delta-pos' : 'delta-neg'}">${d >= 0 ? '+' : ''}${d}</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        rowsHTML = renderTeamRow(t1, match.winnerTeam === 1) + renderTeamRow(t2, match.winnerTeam === 2);
+      }
+
+      const modeBadge = match.mode === 'ffa3' ? '3P FFA' : (match.mode === 'ffa4' ? '4P FFA' : match.mode);
       return `
         <div class="match-card">
           <div class="match-meta">
-            <span>${match.mode} • 🗺️ ${mapName}</span>
+            <span>${modeBadge} • 🗺️ ${mapName}</span>
             <span>${dateStr}</span>
           </div>
-          ${renderTeamRow(t1, match.winnerTeam === 1)}
-          ${renderTeamRow(t2, match.winnerTeam === 2)}
+          ${rowsHTML}
           ${match.notes ? `<div style="font-size:0.78rem;color:var(--muted);margin-top:8px;">📝 ${match.notes}</div>` : ''}
           <div style="text-align:end;margin-top:8px;">
             <button type="button" class="btn btn-danger btn-sm btn-del-match" data-id="${match.id}">${t('deleteBtn')}</button>
@@ -571,7 +745,7 @@
           ${UnmatchedAvatars.renderHTML(p.avatarId, 'av-md')}
           <div>
             <div class="rank-name">${p.name}</div>
-            <div class="rank-sub">1v1: ${p.elo1v1} • 2v2: ${p.elo2v2}</div>
+            <div class="rank-sub">1v1: ${p.elo1v1} • 2v2: ${p.elo2v2} • FFA: ${p.eloFFA ?? 1200}</div>
           </div>
         </div>
         <span class="btn btn-secondary btn-sm">${t('changeAvatarBtn')}</span>
@@ -713,26 +887,29 @@
     }
   }
 
-  function handoffDraftToLog({ mode, team1Ids, team2Ids, mapId, firstPlayerTeam }) {
+  function handoffDraftToLog({ mode, team1Ids = [], team2Ids = [], ffaIds = [], mapId, firstPlayerTeam }) {
     state.mode = mode;
     document.querySelectorAll('#mode-selector button').forEach((b) => {
       b.classList.toggle('active', b.dataset.mode === mode);
     });
-    const is2v2 = mode === '2v2';
-    document.getElementById('t1-slot2').classList.toggle('hidden', !is2v2);
-    document.getElementById('t2-slot2').classList.toggle('hidden', !is2v2);
     updateModeLabels();
 
-    if (team1Ids[0]) document.getElementById('t1-f1').value = team1Ids[0];
-    if (team2Ids[0]) document.getElementById('t2-f1').value = team2Ids[0];
-    if (is2v2) {
-      if (team1Ids[1]) document.getElementById('t1-f2').value = team1Ids[1];
-      if (team2Ids[1]) document.getElementById('t2-f2').value = team2Ids[1];
+    if (isFFAMode(mode)) {
+      renderFFAArenaSlots(ffaIds);
+    } else {
+      const is2v2 = mode === '2v2';
+      if (team1Ids[0]) document.getElementById('t1-f1').value = team1Ids[0];
+      if (team2Ids[0]) document.getElementById('t2-f1').value = team2Ids[0];
+      if (is2v2) {
+        if (team1Ids[1]) document.getElementById('t1-f2').value = team1Ids[1];
+        if (team2Ids[1]) document.getElementById('t2-f2').value = team2Ids[1];
+      }
+      updateArenaTeamCards();
     }
+
     if (mapId) document.getElementById('match-map').value = mapId;
     if (firstPlayerTeam) document.getElementById('match-first').value = String(firstPlayerTeam);
 
-    updateArenaTeamCards();
     switchTab('tab-log');
     toast(t('draftHandoffToast'));
   }
@@ -751,27 +928,41 @@
 
     if (quickResult) {
       const r = quickResult;
-      const firstLbl = r.firstPlayerTeam === 1 ? t('firstTeam1') : t('firstTeam2');
+      const ffa = isFFAMode(r.mode);
+      const firstLbl = ffa
+        ? t('ffaPlayerSlot', { n: r.firstPlayerTeam })
+        : (r.firstPlayerTeam === 1 ? t('firstTeam1') : t('firstTeam2'));
+
+      const cardsHTML = ffa
+        ? `<div class="draft-fighter-grid">
+            ${r.ffaFighters.map((f, idx) => renderFighterCardHTML(f, {
+              extraClass: `picked-${idx + 1}`,
+              tagHTML: `<span class="draft-tag t${idx + 1}">${t('draftPickedPlayerTag', { team: idx + 1 })}</span>`,
+              disabled: true
+            })).join('')}
+          </div>`
+        : `<div class="draft-vs-grid">
+            <div class="draft-team-panel">
+              <div style="font-weight:800;margin-bottom:10px;color:var(--primary)">${r.mode === '2v2' ? t('team1Label') : t('fighter1Label')}</div>
+              <div class="draft-fighter-grid" style="margin:0;">
+                ${r.team1Fighters.map((f) => renderFighterCardHTML(f, { extraClass: 'picked-1', disabled: true })).join('')}
+              </div>
+            </div>
+            <div class="draft-team-panel team-2">
+              <div style="font-weight:800;margin-bottom:10px;color:var(--accent)">${r.mode === '2v2' ? t('team2Label') : t('fighter2Label')}</div>
+              <div class="draft-fighter-grid" style="margin:0;">
+                ${r.team2Fighters.map((f) => renderFighterCardHTML(f, { extraClass: 'picked-2', disabled: true })).join('')}
+              </div>
+            </div>
+          </div>`;
+
       body.innerHTML = `
         <div class="draft-meta-bar">
           <span>🗺️ <strong>${r.map ? r.map.name : t('unknownMap')}</strong></span>
           <span>🪙 ${t('draftCoinFlip')} <strong>${firstLbl}</strong></span>
-          <span>⚖️ ${t('draftEloDiff')} <strong>${r.eloDiff}</strong></span>
+          <span>⚖️ ${ffa ? t('draftEloSpread') : t('draftEloDiff')} <strong>${r.eloDiff}</strong></span>
         </div>
-        <div class="draft-vs-grid">
-          <div class="draft-team-panel">
-            <div style="font-weight:800;margin-bottom:10px;color:var(--primary)">${r.mode === '2v2' ? t('team1Label') : t('fighter1Label')}</div>
-            <div class="draft-fighter-grid" style="margin:0;">
-              ${r.team1Fighters.map((f) => renderFighterCardHTML(f, { extraClass: 'picked-1', disabled: true })).join('')}
-            </div>
-          </div>
-          <div class="draft-team-panel team-2">
-            <div style="font-weight:800;margin-bottom:10px;color:var(--accent)">${r.mode === '2v2' ? t('team2Label') : t('fighter2Label')}</div>
-            <div class="draft-fighter-grid" style="margin:0;">
-              ${r.team2Fighters.map((f) => renderFighterCardHTML(f, { extraClass: 'picked-2', disabled: true })).join('')}
-            </div>
-          </div>
-        </div>
+        ${cardsHTML}
         <div class="grid-2">
           <button type="button" class="btn btn-secondary" id="btn-draft-reroll">${t('draftRerollBtn')}</button>
           <button type="button" class="btn btn-primary" id="btn-draft-handoff">${t('draftSendBtn')}</button>
@@ -784,6 +975,7 @@
           mode: r.mode,
           team1Ids: r.team1Fighters.map((f) => f.id),
           team2Ids: r.team2Fighters.map((f) => f.id),
+          ffaIds: (r.ffaFighters || []).map((f) => f.id),
           mapId: r.map?.id,
           firstPlayerTeam: r.firstPlayerTeam
         });
@@ -793,7 +985,10 @@
 
     if (pick3Deal) {
       const d = pick3Deal;
-      const firstLbl = d.firstPlayerTeam === 1 ? t('firstTeam1') : t('firstTeam2');
+      const ffa = isFFAMode(d.mode);
+      const firstLbl = ffa
+        ? t('ffaPlayerSlot', { n: d.firstPlayerTeam })
+        : (d.firstPlayerTeam === 1 ? t('firstTeam1') : t('firstTeam2'));
       const allSelected = d.slots.every((s) => Boolean(s.selectedId));
 
       body.innerHTML = `
@@ -802,17 +997,18 @@
           <span>🪙 ${t('draftCoinFlip')} <strong>${firstLbl}</strong></span>
         </div>
         ${d.slots.map((slot) => {
-          const title = slot.team === 1
-            ? t('draftTeam1Slot', { n: slot.slotIndex + 1 })
-            : t('draftTeam2Slot', { n: slot.slotIndex + 1 });
+          const title = ffa
+            ? t('ffaPlayerSlot', { n: slot.team })
+            : (slot.team === 1 ? t('draftTeam1Slot', { n: slot.slotIndex + 1 }) : t('draftTeam2Slot', { n: slot.slotIndex + 1 }));
           return `
             <div class="pick3-slot-box">
               <div class="pick3-slot-title">${title}</div>
               <div class="draft-fighter-grid" style="margin:0;">
                 ${slot.options.map((f) => {
                   const isPicked = slot.selectedId === f.id;
-                  const cls = isPicked ? (slot.team === 1 ? 'picked-1' : 'picked-2') : '';
-                  const tag = isPicked ? `<span class="draft-tag ${slot.team === 2 ? 't2' : ''}">${t('draftPickedTag', { team: slot.team })}</span>` : '';
+                  const cls = isPicked ? `picked-${slot.team}` : '';
+                  const tagText = ffa ? t('draftPickedPlayerTag', { team: slot.team }) : t('draftPickedTag', { team: slot.team });
+                  const tag = isPicked ? `<span class="draft-tag t${slot.team}">${tagText}</span>` : '';
                   return renderFighterCardHTML(f, {
                     extraClass: cls,
                     tagHTML: tag,
@@ -842,29 +1038,47 @@
         if (!d.slots.every((s) => Boolean(s.selectedId))) {
           return toast(t('draftErrSelectAll'), true);
         }
-        const t1Ids = d.slots.filter((s) => s.team === 1).map((s) => s.selectedId);
-        const t2Ids = d.slots.filter((s) => s.team === 2).map((s) => s.selectedId);
-        handoffDraftToLog({
-          mode: d.mode,
-          team1Ids: t1Ids,
-          team2Ids: t2Ids,
-          mapId: d.map?.id,
-          firstPlayerTeam: d.firstPlayerTeam
-        });
+        if (ffa) {
+          handoffDraftToLog({
+            mode: d.mode,
+            ffaIds: d.slots.map((s) => s.selectedId),
+            mapId: d.map?.id,
+            firstPlayerTeam: d.firstPlayerTeam
+          });
+        } else {
+          const t1Ids = d.slots.filter((s) => s.team === 1).map((s) => s.selectedId);
+          const t2Ids = d.slots.filter((s) => s.team === 2).map((s) => s.selectedId);
+          handoffDraftToLog({
+            mode: d.mode,
+            team1Ids: t1Ids,
+            team2Ids: t2Ids,
+            mapId: d.map?.id,
+            firstPlayerTeam: d.firstPlayerTeam
+          });
+        }
       });
       return;
     }
 
     if (banPickSession) {
       const s = banPickSession;
+      const ffa = isFFAMode(s.mode);
       const done = UnmatchedDraft.isSessionComplete(s);
-      const firstLbl = s.firstPlayerTeam === 1 ? t('firstTeam1') : t('firstTeam2');
+      const firstLbl = ffa
+        ? t('ffaPlayerSlot', { n: s.firstPlayerTeam })
+        : (s.firstPlayerTeam === 1 ? t('firstTeam1') : t('firstTeam2'));
       let bannerText = t('draftComplete');
       if (!done) {
         const cur = s.steps[s.stepIndex];
-        bannerText = cur.action === 'ban'
-          ? t('draftStepBan', { team: cur.team })
-          : t('draftStepPick', { team: cur.team });
+        if (ffa) {
+          bannerText = cur.action === 'ban'
+            ? t('draftStepBanPlayer', { team: cur.team })
+            : t('draftStepPickPlayer', { team: cur.team });
+        } else {
+          bannerText = cur.action === 'ban'
+            ? t('draftStepBan', { team: cur.team })
+            : t('draftStepPick', { team: cur.team });
+        }
       }
 
       body.innerHTML = `
@@ -879,24 +1093,27 @@
         <div class="draft-fighter-grid">
           ${s.pool.map((f) => {
             const isBan = s.bannedIds.includes(f.id);
-            const isT1 = s.team1Ids.includes(f.id);
-            const isT2 = s.team2Ids.includes(f.id);
+            let pickedBy = 0;
+            for (let slot = 1; slot <= 4; slot++) {
+              if ((s.picksBySlot[slot] || []).includes(f.id)) {
+                pickedBy = slot;
+                break;
+              }
+            }
             let cls = '';
             let tag = '';
             if (isBan) {
               cls = 'banned';
               tag = `<span class="draft-tag ban">${t('draftBannedTag')}</span>`;
-            } else if (isT1) {
-              cls = 'picked-1';
-              tag = `<span class="draft-tag">${t('draftPickedTag', { team: 1 })}</span>`;
-            } else if (isT2) {
-              cls = 'picked-2';
-              tag = `<span class="draft-tag t2">${t('draftPickedTag', { team: 2 })}</span>`;
+            } else if (pickedBy > 0) {
+              cls = `picked-${pickedBy}`;
+              const lbl = ffa ? t('draftPickedPlayerTag', { team: pickedBy }) : t('draftPickedTag', { team: pickedBy });
+              tag = `<span class="draft-tag t${pickedBy}">${lbl}</span>`;
             }
             return renderFighterCardHTML(f, {
               extraClass: cls,
               tagHTML: tag,
-              disabled: done || isBan || isT1 || isT2,
+              disabled: done || isBan || pickedBy > 0,
               dataAttrs: `data-bp-fid="${f.id}"`
             });
           }).join('')}
@@ -924,13 +1141,24 @@
       if (done) {
         document.getElementById('btn-draft-reroll').addEventListener('click', startDraft);
         document.getElementById('btn-draft-handoff').addEventListener('click', () => {
-          handoffDraftToLog({
-            mode: s.mode,
-            team1Ids: s.team1Ids,
-            team2Ids: s.team2Ids,
-            mapId: s.map?.id,
-            firstPlayerTeam: s.firstPlayerTeam
-          });
+          if (ffa) {
+            const count = getFFACount(s.mode);
+            const ffaIds = Array.from({ length: count }, (_, idx) => (s.picksBySlot[idx + 1] || [])[0]);
+            handoffDraftToLog({
+              mode: s.mode,
+              ffaIds,
+              mapId: s.map?.id,
+              firstPlayerTeam: s.firstPlayerTeam
+            });
+          } else {
+            handoffDraftToLog({
+              mode: s.mode,
+              team1Ids: s.team1Ids,
+              team2Ids: s.team2Ids,
+              mapId: s.map?.id,
+              firstPlayerTeam: s.firstPlayerTeam
+            });
+          }
         });
       }
     }
@@ -965,9 +1193,6 @@
       document.querySelectorAll('#mode-selector button').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       state.mode = btn.dataset.mode;
-      const is2v2 = state.mode === '2v2';
-      document.getElementById('t1-slot2').classList.toggle('hidden', !is2v2);
-      document.getElementById('t2-slot2').classList.toggle('hidden', !is2v2);
       updateModeLabels();
       updateArenaTeamCards();
     });
@@ -986,33 +1211,59 @@
   });
 
   document.getElementById('btn-save-match').addEventListener('click', async () => {
-    const needed = state.mode === '1v1' ? 2 : 4;
+    const needed = UnmatchedDraft.getPlayerCount(state.mode);
     if (state.players.length < needed) {
-      return toast(t('errMinPlayers', { mode: state.mode, n: needed }), true);
-    }
-
-    const team1 = [{ playerId: document.getElementById('t1-p1').value, fighterId: document.getElementById('t1-f1').value }];
-    const team2 = [{ playerId: document.getElementById('t2-p1').value, fighterId: document.getElementById('t2-f1').value }];
-    if (state.mode === '2v2') {
-      team1.push({ playerId: document.getElementById('t1-p2').value, fighterId: document.getElementById('t1-f2').value });
-      team2.push({ playerId: document.getElementById('t2-p2').value, fighterId: document.getElementById('t2-f2').value });
-    }
-
-    const allPIds = [...team1, ...team2].map((x) => x.playerId);
-    if (new Set(allPIds).size !== allPIds.length) {
-      return toast(t('errDupPlayer'), true);
+      return toast(t('errMinPlayers', { mode: state.mode.toUpperCase(), n: needed }), true);
     }
 
     const firstVal = document.getElementById('match-first').value;
-    const res = await UnmatchedDB.recordMatch({
-      mode: state.mode,
-      mapId: document.getElementById('match-map').value,
-      firstPlayerTeam: firstVal ? Number(firstVal) : null,
-      winnerTeam: state.winnerTeam,
-      team1,
-      team2,
-      notes: document.getElementById('match-notes').value
-    });
+    let res;
+
+    if (isFFAMode(state.mode)) {
+      const count = getFFACount(state.mode);
+      const ffaEntries = [];
+      for (let i = 1; i <= count; i++) {
+        ffaEntries.push({
+          playerId: document.getElementById(`ffa-p${i}`).value,
+          fighterId: document.getElementById(`ffa-f${i}`).value,
+          placement: Number(document.getElementById(`ffa-place${i}`).value)
+        });
+      }
+      const allPIds = ffaEntries.map((x) => x.playerId);
+      if (new Set(allPIds).size !== allPIds.length) {
+        return toast(t('errDupPlayer'), true);
+      }
+      if (!ffaEntries.some((x) => x.placement === 1)) {
+        return toast(t('errNeedWinner'), true);
+      }
+      res = await UnmatchedDB.recordMatch({
+        mode: state.mode,
+        mapId: document.getElementById('match-map').value,
+        firstPlayerTeam: firstVal ? Number(firstVal) : null,
+        ffaEntries,
+        notes: document.getElementById('match-notes').value
+      });
+    } else {
+      const team1 = [{ playerId: document.getElementById('t1-p1').value, fighterId: document.getElementById('t1-f1').value }];
+      const team2 = [{ playerId: document.getElementById('t2-p1').value, fighterId: document.getElementById('t2-f1').value }];
+      if (state.mode === '2v2') {
+        team1.push({ playerId: document.getElementById('t1-p2').value, fighterId: document.getElementById('t1-f2').value });
+        team2.push({ playerId: document.getElementById('t2-p2').value, fighterId: document.getElementById('t2-f2').value });
+      }
+      const allPIds = [...team1, ...team2].map((x) => x.playerId);
+      if (new Set(allPIds).size !== allPIds.length) {
+        return toast(t('errDupPlayer'), true);
+      }
+      res = await UnmatchedDB.recordMatch({
+        mode: state.mode,
+        mapId: document.getElementById('match-map').value,
+        firstPlayerTeam: firstVal ? Number(firstVal) : null,
+        winnerTeam: state.winnerTeam,
+        team1,
+        team2,
+        notes: document.getElementById('match-notes').value
+      });
+    }
 
     document.getElementById('match-notes').value = '';
     await refreshState();
