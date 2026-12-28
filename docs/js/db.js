@@ -125,7 +125,7 @@ window.UnmatchedDB = (function () {
   async function updatePlayerAvatar(playerId, avatarId) {
     const players = await getAll('players');
     const target = players.find((p) => p.id === playerId);
-    if (!target) throw new Error('بازیکن یافت نشد.');
+    if (!target) throw new Error(UnmatchedI18n.t('errPlayerNotFound'));
     target.avatarId = avatarId;
     return put('players', target);
   }
@@ -370,7 +370,7 @@ window.UnmatchedDB = (function () {
     });
   }
 
-  async function recordMatch({ mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '' }) {
+  async function recordMatch({ mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '', timestamp = null, skipRecalc = false }) {
     const matchId = uid('match');
     const match = {
       id: matchId,
@@ -378,7 +378,7 @@ window.UnmatchedDB = (function () {
       mapId,
       firstPlayerTeam: firstPlayerTeam || null,
       winnerTeam,
-      timestamp: Date.now(),
+      timestamp: timestamp || Date.now(),
       notes: notes.trim()
     };
 
@@ -431,12 +431,19 @@ window.UnmatchedDB = (function () {
       });
     }
 
-    await put('matches', match);
-    for (const pt of parts) {
-      await put('participants', pt);
-    }
+    const database = await open();
+    await new Promise((resolve, reject) => {
+      const tx = database.transaction(['matches', 'participants'], 'readwrite');
+      tx.objectStore('matches').put(match);
+      parts.forEach((pt) => tx.objectStore('participants').put(pt));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+    });
 
-    await recalculateAll();
+    if (!skipRecalc) {
+      await recalculateAll();
+    }
 
     const updatedParts = (await getAll('participants')).filter((p) => p.matchId === matchId);
     return { match, participants: updatedParts };
@@ -444,10 +451,15 @@ window.UnmatchedDB = (function () {
 
   async function deleteMatch(matchId) {
     const parts = (await getAll('participants')).filter((p) => p.matchId === matchId);
-    await remove('matches', matchId);
-    for (const pt of parts) {
-      await remove('participants', pt.id);
-    }
+    const database = await open();
+    await new Promise((resolve, reject) => {
+      const tx = database.transaction(['matches', 'participants'], 'readwrite');
+      tx.objectStore('matches').delete(matchId);
+      parts.forEach((pt) => tx.objectStore('participants').delete(pt.id));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+    });
     await recalculateAll();
   }
 
@@ -470,16 +482,44 @@ window.UnmatchedDB = (function () {
     };
   }
 
+  function validateImportPayload(data) {
+    if (!data || typeof data !== 'object') return false;
+    const requiredArrays = ['players', 'fighters', 'matches'];
+    for (const key of requiredArrays) {
+      if (!Array.isArray(data[key])) return false;
+    }
+    const optionalArrays = ['maps', 'participants'];
+    for (const key of optionalArrays) {
+      if (data[key] !== undefined && !Array.isArray(data[key])) return false;
+    }
+    const allStores = [
+      data.players,
+      data.fighters,
+      data.maps || [],
+      data.matches,
+      data.participants || []
+    ];
+    for (const list of allStores) {
+      for (const item of list) {
+        if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !item.id.trim()) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
   async function importAll(data) {
-    if (!data || !Array.isArray(data.players) || !Array.isArray(data.fighters) || !Array.isArray(data.matches)) {
+    if (!validateImportPayload(data)) {
       throw new Error(UnmatchedI18n.t('errInvalidBackup'));
     }
     const stores = ['players', 'fighters', 'maps', 'matches', 'participants'];
-    for (const s of stores) await clearStore(s);
-
     const database = await open();
+
+    // Atomic clear + insert in a single readwrite transaction; any error rolls back cleanly.
     await new Promise((resolve, reject) => {
       const tx = database.transaction(stores, 'readwrite');
+      stores.forEach((s) => tx.objectStore(s).clear());
       data.players.forEach((x) => tx.objectStore('players').put(x));
       data.fighters.forEach((x) => tx.objectStore('fighters').put(x));
       (data.maps || []).forEach((x) => tx.objectStore('maps').put(x));
@@ -487,7 +527,9 @@ window.UnmatchedDB = (function () {
       (data.participants || []).forEach((x) => tx.objectStore('participants').put(x));
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error(UnmatchedI18n.t('errInvalidBackup')));
     });
+
     await recalculateAll();
   }
 
@@ -537,10 +579,15 @@ window.UnmatchedDB = (function () {
       }
     ];
 
+    const baseTime = Date.now() - demoMatches.length * 60000;
     for (let i = 0; i < demoMatches.length; i++) {
-      await recordMatch(demoMatches[i]);
-      await new Promise((r) => setTimeout(r, 15));
+      await recordMatch({
+        ...demoMatches[i],
+        timestamp: baseTime + i * 60000,
+        skipRecalc: true
+      });
     }
+    await recalculateAll();
   }
 
   return {

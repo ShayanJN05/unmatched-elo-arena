@@ -124,6 +124,7 @@ window.UnmatchedI18n = (function () {
       chartEmpty: 'هنوز بازی‌ای در این حالت ثبت نشده است.',
 
       errEmptyPlayer: 'نام بازیکن نمی‌تواند خالی باشد.',
+      errPlayerNotFound: 'بازیکن مورد نظر یافت نشد.',
       errEmptyFighter: 'نام کاراکتر نمی‌تواند خالی باشد.',
       errEmptyMap: 'نام نقشه نمی‌تواند خالی باشد.',
       errMinPlayers: 'برای حالت {mode} حداقل {n} بازیکن در تب مدیریت بسازید.',
@@ -309,6 +310,7 @@ window.UnmatchedI18n = (function () {
       chartEmpty: 'No matches recorded in this mode yet.',
 
       errEmptyPlayer: 'Player name cannot be empty.',
+      errPlayerNotFound: 'Player not found.',
       errEmptyFighter: 'Fighter name cannot be empty.',
       errEmptyMap: 'Map name cannot be empty.',
       errMinPlayers: 'Create at least {n} players in the Manage tab for {mode}.',

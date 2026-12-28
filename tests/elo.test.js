@@ -3,6 +3,15 @@ const Elo = require('../docs/js/elo.js');
 
 console.log('Running Unmatched Elo Engine unit tests...');
 
+// 1. getKFactor boundary tests
+assert.strictEqual(Elo.getKFactor(0), 40);
+assert.strictEqual(Elo.getKFactor(9), 40);
+assert.strictEqual(Elo.getKFactor(10), 28);
+assert.strictEqual(Elo.getKFactor(29), 28);
+assert.strictEqual(Elo.getKFactor(30), 20);
+assert.strictEqual(Elo.getKFactor(100), 20);
+
+// 2. 1v1 equal ratings
 const t1 = Elo.calculate1v1(1200, 1200, 1, 15, 15);
 assert.strictEqual(t1.expectedA, 50);
 assert.strictEqual(t1.deltaA, 14);
@@ -10,21 +19,23 @@ assert.strictEqual(t1.deltaB, -14);
 assert.strictEqual(t1.newRatingA, 1214);
 assert.strictEqual(t1.newRatingB, 1186);
 
+// 3. 1v1 upset win
 const t2 = Elo.calculate1v1(1000, 1400, 1, 15, 15);
 assert.ok(t2.deltaA > 20, 'Underdog win should grant > 20 Elo');
 assert.strictEqual(t2.deltaA, -t2.deltaB);
 
+// 4. Provisional vs veteran K-factor
 const t3 = Elo.calculate1v1(1200, 1200, 1, 2, 35);
 assert.strictEqual(t3.deltaA, 20);
 assert.strictEqual(t3.deltaB, -10);
 
+// 5. 2v2 Team Average Elo
 const t4 = Elo.calculate2v2([1200, 1300], [1250, 1250], 1, [15, 15], [15, 15]);
 assert.strictEqual(t4.expected1, 50);
 assert.deepStrictEqual(t4.deltas1, [14, 14]);
 assert.deepStrictEqual(t4.deltas2, [-14, -14]);
 
-
-// Test 5: 3-player FFA ranked elimination order (equal ratings)
+// 6. 3-player FFA ranked elimination order
 const ffa3 = Elo.calculateFFA([
   { rating: 1200, games: 15, placement: 1 },
   { rating: 1200, games: 15, placement: 2 },
@@ -34,7 +45,7 @@ assert.strictEqual(ffa3.deltas[0], 14);
 assert.strictEqual(ffa3.deltas[1], 0);
 assert.strictEqual(ffa3.deltas[2], -14);
 
-// Test 6: 4-player FFA winner-only ties (1st beats all, 3 others tie for 2nd)
+// 7. 4-player FFA winner-only ties
 const ffa4Tie = Elo.calculateFFA([
   { rating: 1200, games: 15, placement: 1 },
   { rating: 1200, games: 15, placement: 2 },
@@ -44,5 +55,14 @@ const ffa4Tie = Elo.calculateFFA([
 assert.strictEqual(ffa4Tie.deltas[0], 14);
 assert.ok(ffa4Tie.deltas[1] < 0 && ffa4Tie.deltas[1] === ffa4Tie.deltas[2] && ffa4Tie.deltas[2] === ffa4Tie.deltas[3]);
 
-console.log('✅ All Elo (1v1, 2v2, FFA) tests passed!');
+// 8. Invalid input validation tests
+assert.throws(() => Elo.getKFactor(-1), RangeError);
+assert.throws(() => Elo.getKFactor(NaN), TypeError);
+assert.throws(() => Elo.expectedScore(NaN, 1200), TypeError);
+assert.throws(() => Elo.calculate1v1(1200, 1200, 3), RangeError);
+assert.throws(() => Elo.calculate2v2([1200], [1200, 1200], 1), RangeError);
+assert.throws(() => Elo.calculate2v2([1200, NaN], [1200, 1200], 1), TypeError);
+assert.throws(() => Elo.calculateFFA([{ rating: 1200, games: 5, placement: 1 }]), RangeError);
+assert.throws(() => Elo.calculateFFA([{ rating: 1200, games: 5 }, { rating: 1200, games: 5, placement: 2 }]), TypeError);
 
+console.log('✅ All Elo (1v1, 2v2, FFA, boundaries & validation) tests passed!');

@@ -6,6 +6,12 @@
   }
 
   const t = (key, vars) => UnmatchedI18n.t(key, vars);
+  const esc = (str) => String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
   let state = {
     mode: '1v1',
@@ -96,9 +102,9 @@
 
     const pOpts = (selected) => sortedPlayers.length === 0
       ? `<option value="">${t('addFirstOption')}</option>`
-      : sortedPlayers.map((p) => `<option value="${p.id}" ${p.id === selected ? 'selected' : ''}>${p.name}</option>`).join('');
+      : sortedPlayers.map((p) => `<option value="${esc(p.id)}" ${p.id === selected ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
 
-    const fOpts = (selected) => sortedFighters.map((f) => `<option value="${f.id}" ${f.id === selected ? 'selected' : ''}>${f.name} [${f.role === 'Melee' ? '⚔️ Melee' : '🏹 Ranged'}]</option>`).join('');
+    const fOpts = (selected) => sortedFighters.map((f) => `<option value="${esc(f.id)}" ${f.id === selected ? 'selected' : ''}>${esc(f.name)} [${f.role === 'Melee' ? '⚔️ Melee' : '🏹 Ranged'}]</option>`).join('');
 
     grid.innerHTML = Array.from({ length: count }, (_, idx) => {
       const n = idx + 1;
@@ -154,13 +160,13 @@
       const wm = document.getElementById(`ffa-wm-${i}`);
       if (wm) wm.innerHTML = theme.emblem;
       const badge = document.getElementById(`ffa-badge-${i}`);
-      if (badge) badge.innerHTML = fighter ? `${theme.emblem}<span>${fighter.name}</span>` : `<span>${t('selectFighterBadge')}</span>`;
+      if (badge) badge.innerHTML = fighter ? `${theme.emblem}<span>${esc(fighter.name)}</span>` : `<span>${t('selectFighterBadge')}</span>`;
       const prev = document.getElementById(`ffa-preview-${i}`);
       if (prev) {
         if (player) {
           prev.innerHTML = `
             ${UnmatchedAvatars.renderHTML(player.avatarId, 'av-sm')}
-            <strong style="color:var(--text)">${player.name}</strong>
+            <strong style="color:var(--text)">${esc(player.name)}</strong>
             <span style="margin-inline-start:auto;color:var(--accent);font-weight:800;">FFA Elo ${player.eloFFA ?? 1200}</span>
           `;
         } else {
@@ -223,7 +229,7 @@
       sel.innerHTML = `<option value="">${t('addFirstOption')}</option>`;
       return;
     }
-    sel.innerHTML = items.map((x) => `<option value="${x.id}">${labelFn(x)}</option>`).join('');
+    sel.innerHTML = items.map((x) => `<option value="${esc(x.id)}">${esc(labelFn(x))}</option>`).join('');
     if (items.some((x) => x.id === prev)) sel.value = prev;
   }
 
@@ -275,7 +281,7 @@
 
       const badge = document.getElementById(`t${teamNum}-badge`);
       badge.innerHTML = fighter
-        ? `${theme.emblem}<span>${fighter.name}</span>`
+        ? `${theme.emblem}<span>${esc(fighter.name)}</span>`
         : `<span>${t('selectFighterBadge')}</span>`;
 
       const preview = document.getElementById(`t${teamNum}-player-preview`);
@@ -283,7 +289,7 @@
         const elo = state.mode === '1v1' ? player.elo1v1 : player.elo2v2;
         preview.innerHTML = `
           ${UnmatchedAvatars.renderHTML(player.avatarId, 'av-sm')}
-          <strong style="color:var(--text)">${player.name}</strong>
+          <strong style="color:var(--text)">${esc(player.name)}</strong>
           <span style="margin-inline-start:auto;color:var(--accent);font-weight:800;">Elo ${elo}</span>
         `;
       } else {
@@ -301,16 +307,16 @@
         const wr = f.games ? Math.round((f.wins / f.games) * 100) : 0;
         const topClass = idx < 3 ? `top-${idx + 1}` : '';
         return `
-          <div class="rank-item" style="--item-accent:${theme.primary}" data-type="fighter" data-id="${f.id}">
+          <div class="rank-item" style="--item-accent:${theme.primary}" data-type="fighter" data-id="${esc(f.id)}">
             <div class="rank-left">
               <div class="rank-num ${topClass}">${idx + 1}</div>
               <div class="fighter-crest-badge">${theme.emblem}</div>
               <div>
                 <div class="rank-name">
-                  <span>${f.name}</span>
+                  <span>${esc(f.name)}</span>
                   <span class="role-chip">${f.role === 'Melee' ? '⚔️ Melee' : '🏹 Ranged'}</span>
                 </div>
-                <div class="rank-sub">${f.setName} • ${f.games} ${t('gamesWord')} (${wr}% ${t('winRateShort')})</div>
+                <div class="rank-sub">${esc(f.setName)} • ${f.games} ${esc(t('gamesWord'))} (${wr}% ${esc(t('winRateShort'))})</div>
               </div>
             </div>
             <div>
@@ -339,12 +345,12 @@
         const topClass = idx < 3 ? `top-${idx + 1}` : '';
         const av = UnmatchedAvatars.getById(p.avatarId);
         return `
-          <div class="rank-item" style="--item-accent:${av.ring}" data-type="player" data-mode="${modeKey}" data-id="${p.id}">
+          <div class="rank-item" style="--item-accent:${av.ring}" data-type="player" data-mode="${esc(modeKey)}" data-id="${esc(p.id)}">
             <div class="rank-left">
               <div class="rank-num ${topClass}">${idx + 1}</div>
               ${UnmatchedAvatars.renderHTML(p.avatarId, 'av-md')}
               <div>
-                <div class="rank-name">${p.name}</div>
+                <div class="rank-name">${esc(p.name)}</div>
                 <div class="rank-sub">${games} ${t('gamesWord')} • ${wins} ${t('winsWord')} (${wr}%)</div>
               </div>
             </div>
@@ -398,8 +404,8 @@
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
         ${UnmatchedAvatars.renderHTML(player.avatarId, 'av-lg')}
         <div>
-          <div style="font-size:1.1rem;font-weight:900;">${player.name}</div>
-          <div style="font-size:0.78rem;color:var(--muted);">${t('favFighterLabel')} <strong style="color:var(--text)">${favName}</strong></div>
+          <div style="font-size:1.1rem;font-weight:900;">${esc(player.name)}</div>
+          <div style="font-size:0.78rem;color:var(--muted);">${t('favFighterLabel')} <strong style="color:var(--text)">${esc(favName)}</strong></div>
         </div>
       </div>
       <div class="stat-grid">
@@ -453,8 +459,8 @@
         <div style="display:flex;align-items:center;gap:12px;">
           <div class="fighter-crest-badge" style="--item-accent:${theme.accent};width:48px;height:48px;">${theme.emblem}</div>
           <div>
-            <div style="font-weight:900;font-size:1.05rem;">${fighter.name}</div>
-            <div style="font-size:0.76rem;color:var(--muted);">${fighter.setName} • ${UnmatchedThemes.getSubtitle(theme)}</div>
+            <div style="font-weight:900;font-size:1.05rem;">${esc(fighter.name)}</div>
+            <div style="font-size:0.76rem;color:var(--muted);">${esc(fighter.setName)} • ${esc(UnmatchedThemes.getSubtitle(theme))}</div>
           </div>
         </div>
         <button type="button" class="btn btn-primary btn-sm" id="btn-apply-fighter-theme" style="background:${theme.primary}">${t('applyThemeBtn')}</button>
@@ -462,7 +468,7 @@
       <div class="stat-grid">
         <div class="stat-box"><div class="stat-val" style="color:${theme.accent}">${fighter.elo}</div><div class="stat-lbl">Fighter Elo</div></div>
         <div class="stat-box"><div class="stat-val">${wr}%</div><div class="stat-lbl">${t('winRateLbl', { w: fighter.wins, g: fighter.games })}</div></div>
-        <div class="stat-box"><div class="stat-val" style="font-size:0.9rem">${fighter.role}</div><div class="stat-lbl">${t('combatStyleLbl')}</div></div>
+        <div class="stat-box"><div class="stat-val" style="font-size:0.9rem">${esc(fighter.role)}</div><div class="stat-lbl">${t('combatStyleLbl')}</div></div>
       </div>
       <div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px;">${t('fighterEloTrendLbl')}</div>
       <div id="modal-chart"></div>
@@ -528,7 +534,7 @@
         return `
           <div class="rank-item" style="cursor:default;--item-accent:${t1.primary};">
             <div>
-              <div class="rank-name">${n1} + ${n2}</div>
+              <div class="rank-name">${esc(n1)} + ${esc(n2)}</div>
               <div class="rank-sub">${d.games} ${t('gamesWord')} • ${d.wins} ${t('winsWord')}</div>
             </div>
             <div class="elo-pill">${wr}%</div>
@@ -550,8 +556,8 @@
         return `
           <div class="rank-item" style="cursor:default;">
             <div>
-              <div class="rank-name">🗺️ ${m.name}</div>
-              <div class="rank-sub">${m.setName} • ${fWr}</div>
+              <div class="rank-name">🗺️ ${esc(m.name)}</div>
+              <div class="rank-sub">${esc(m.setName)} • ${esc(fWr)}</div>
             </div>
             <div class="elo-pill" style="font-size:0.9rem;">${m.games} ${t('gamesWord')}</div>
           </div>
@@ -593,7 +599,7 @@
 
     const total = p1Wins + p2Wins;
     if (total === 0) {
-      resEl.innerHTML = `<div class="empty-state">${t('h2hNoMatches', { p1: p1.name, p2: p2.name })}</div>`;
+      resEl.innerHTML = `<div class="empty-state">${esc(t('h2hNoMatches', { p1: p1.name, p2: p2.name }))}</div>`;
       return;
     }
 
@@ -603,7 +609,7 @@
       <div class="h2h-banner">
         <div class="h2h-side">
           ${UnmatchedAvatars.renderHTML(p1.avatarId, 'av-md')}
-          <strong>${p1.name}</strong>
+          <strong>${esc(p1.name)}</strong>
           <span class="h2h-score">${p1Wins}</span>
           <span style="font-size:0.74rem;color:var(--muted)">${wr1}%</span>
         </div>
@@ -613,7 +619,7 @@
         </div>
         <div class="h2h-side">
           ${UnmatchedAvatars.renderHTML(p2.avatarId, 'av-md')}
-          <strong>${p2.name}</strong>
+          <strong>${esc(p2.name)}</strong>
           <span class="h2h-score">${p2Wins}</span>
           <span style="font-size:0.74rem;color:var(--muted)">${wr2}%</span>
         </div>
@@ -648,7 +654,7 @@
           return `
             <span style="display:inline-flex;align-items:center;gap:6px;">
               ${UnmatchedAvatars.renderHTML(p?.avatarId, 'av-sm')}
-              <span><strong>${p?.name || '?'}</strong> <span style="color:var(--muted)">(${f?.name || '?'})</span></span>
+              <span><strong>${esc(p?.name || '?')}</strong> <span style="color:var(--muted)">(${esc(f?.name || '?')})</span></span>
             </span>
           `;
         }).join(' <span style="color:var(--muted)">+</span> ');
@@ -680,7 +686,7 @@
               <div class="match-participants">
                 <span class="ffa-place-pill">${medals[pl - 1] || `#${pl}`}</span>
                 ${UnmatchedAvatars.renderHTML(p?.avatarId, 'av-sm')}
-                <span><strong>${p?.name || '?'}</strong> <span style="color:var(--muted)">(${f?.name || '?'})</span></span>
+                <span><strong>${esc(p?.name || '?')}</strong> <span style="color:var(--muted)">(${esc(f?.name || '?')})</span></span>
               </div>
               <span dir="ltr" class="${d >= 0 ? 'delta-pos' : 'delta-neg'}">${d >= 0 ? '+' : ''}${d}</span>
             </div>
@@ -694,13 +700,13 @@
       return `
         <div class="match-card">
           <div class="match-meta">
-            <span>${modeBadge} • 🗺️ ${mapName}</span>
+            <span>${esc(modeBadge)} • 🗺️ ${esc(mapName)}</span>
             <span>${dateStr}</span>
           </div>
           ${rowsHTML}
-          ${match.notes ? `<div style="font-size:0.78rem;color:var(--muted);margin-top:8px;">📝 ${match.notes}</div>` : ''}
+          ${match.notes ? `<div style="font-size:0.78rem;color:var(--muted);margin-top:8px;">📝 ${esc(match.notes)}</div>` : ''}
           <div style="text-align:end;margin-top:8px;">
-            <button type="button" class="btn btn-danger btn-sm btn-del-match" data-id="${match.id}">${t('deleteBtn')}</button>
+            <button type="button" class="btn btn-danger btn-sm btn-del-match" data-id="${esc(match.id)}">${t('deleteBtn')}</button>
           </div>
         </div>
       `;
@@ -740,11 +746,11 @@
       return;
     }
     el.innerHTML = state.players.map((p) => `
-      <div class="rank-item" data-edit-player="${p.id}">
+      <div class="rank-item" data-edit-player="${esc(p.id)}">
         <div class="rank-left">
           ${UnmatchedAvatars.renderHTML(p.avatarId, 'av-md')}
           <div>
-            <div class="rank-name">${p.name}</div>
+            <div class="rank-name">${esc(p.name)}</div>
             <div class="rank-sub">1v1: ${p.elo1v1} • 2v2: ${p.elo2v2} • FFA: ${p.eloFFA ?? 1200}</div>
           </div>
         </div>
@@ -828,8 +834,8 @@
     }
 
     chipsEl.innerHTML = allSets.map((setName) => `
-      <button type="button" class="set-chip ${state.draft.allowedSets.has(setName) ? 'active' : ''}" data-set="${setName}">
-        ${setName}
+      <button type="button" class="set-chip ${state.draft.allowedSets.has(setName) ? 'active' : ''}" data-set="${esc(setName)}">
+        ${esc(setName)}
       </button>
     `).join('');
 
@@ -854,8 +860,8 @@
         style="--f-accent:${th.accent};--f-bg:${th.bgTint};--f-surface:${th.surface2Tint};--f-border:${th.borderTint};--f-glow:${th.glow};">
         ${tagHTML}
         <div class="draft-fcard-icon">${th.emblem}</div>
-        <div class="draft-fcard-name">${fighter.name}</div>
-        <div class="draft-fcard-sub">Elo ${fighter.elo} • ${fighter.role}</div>
+        <div class="draft-fcard-name">${esc(fighter.name)}</div>
+        <div class="draft-fcard-sub">Elo ${esc(fighter.elo)} • ${esc(fighter.role)}</div>
       </button>
     `;
   }
@@ -958,7 +964,7 @@
 
       body.innerHTML = `
         <div class="draft-meta-bar">
-          <span>🗺️ <strong>${r.map ? r.map.name : t('unknownMap')}</strong></span>
+          <span>🗺️ <strong>${esc(r.map ? r.map.name : t('unknownMap'))}</strong></span>
           <span>🪙 ${t('draftCoinFlip')} <strong>${firstLbl}</strong></span>
           <span>⚖️ ${ffa ? t('draftEloSpread') : t('draftEloDiff')} <strong>${r.eloDiff}</strong></span>
         </div>
@@ -993,7 +999,7 @@
 
       body.innerHTML = `
         <div class="draft-meta-bar">
-          <span>🗺️ <strong>${d.map ? d.map.name : t('unknownMap')}</strong></span>
+          <span>🗺️ <strong>${esc(d.map ? d.map.name : t('unknownMap'))}</strong></span>
           <span>🪙 ${t('draftCoinFlip')} <strong>${firstLbl}</strong></span>
         </div>
         ${d.slots.map((slot) => {
@@ -1012,7 +1018,7 @@
                   return renderFighterCardHTML(f, {
                     extraClass: cls,
                     tagHTML: tag,
-                    dataAttrs: `data-pick3-slot="${slot.id}" data-fid="${f.id}"`
+                    dataAttrs: `data-pick3-slot="${esc(slot.id)}" data-fid="${esc(f.id)}"`
                   });
                 }).join('')}
               </div>
@@ -1087,7 +1093,7 @@
           <button type="button" class="btn btn-secondary btn-sm" id="btn-draft-undo" ${s.stepIndex === 0 ? 'disabled' : ''}>${t('draftUndoBtn')}</button>
         </div>
         <div class="draft-meta-bar">
-          <span>🗺️ <strong>${s.map ? s.map.name : t('unknownMap')}</strong></span>
+          <span>🗺️ <strong>${esc(s.map ? s.map.name : t('unknownMap'))}</strong></span>
           <span>🪙 ${t('draftCoinFlip')} <strong>${firstLbl}</strong></span>
         </div>
         <div class="draft-fighter-grid">
@@ -1114,7 +1120,7 @@
               extraClass: cls,
               tagHTML: tag,
               disabled: done || isBan || pickedBy > 0,
-              dataAttrs: `data-bp-fid="${f.id}"`
+              dataAttrs: `data-bp-fid="${esc(f.id)}"`
             });
           }).join('')}
         </div>

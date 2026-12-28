@@ -1,11 +1,31 @@
 window.EloChart = (function () {
+  function escapeXml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeColor(color) {
+    const clean = String(color || '').trim();
+    if (/^#[0-9a-fA-F]{3,8}$/.test(clean) || /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/.test(clean)) {
+      return clean;
+    }
+    return '#e8b954';
+  }
+
   function renderSVG(container, points, color = '#e8b954') {
+    const safeColor = sanitizeColor(color);
     if (!points || points.length === 0) {
-      container.innerHTML = `<div class="empty-chart">${UnmatchedI18n.t('chartEmpty')}</div>`;
+      container.innerHTML = `<div class="empty-chart">${escapeXml(UnmatchedI18n.t('chartEmpty'))}</div>`;
       return;
     }
 
-    const data = [{ label: UnmatchedI18n.t('chartStart'), value: EloEngine.BASE_ELO }, ...points];
+    const data = [{ label: UnmatchedI18n.t('chartStart'), value: EloEngine.BASE_ELO }, ...points]
+      .map((d) => ({ label: String(d.label ?? ''), value: Number(d.value) || EloEngine.BASE_ELO }));
+
     const width = 360;
     const height = 175;
     const padX = 40;
@@ -36,8 +56,8 @@ window.EloChart = (function () {
     }).join('');
 
     const dots = coords.map((c, idx) => `
-      <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${idx === coords.length - 1 ? 5 : 3.5}" fill="${color}" stroke="#110f16" stroke-width="2">
-        <title>${c.label}: ${c.value}</title>
+      <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${idx === coords.length - 1 ? 5 : 3.5}" fill="${safeColor}" stroke="#110f16" stroke-width="2">
+        <title>${escapeXml(c.label)}: ${escapeXml(c.value)}</title>
       </circle>
     `).join('');
 
@@ -45,17 +65,17 @@ window.EloChart = (function () {
       <svg viewBox="0 0 ${width} ${height}" class="elo-svg" dir="ltr">
         <defs>
           <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${color}" stop-opacity="0.34" />
-            <stop offset="100%" stop-color="${color}" stop-opacity="0.02" />
+            <stop offset="0%" stop-color="${safeColor}" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="${safeColor}" stop-opacity="0.02" />
           </linearGradient>
         </defs>
         ${gridLines}
         <polygon points="${areaPoints}" fill="url(#${gradId})" />
-        <polyline points="${polylinePoints}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        <polyline points="${polylinePoints}" fill="none" stroke="${safeColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
         ${dots}
       </svg>
     `;
   }
 
-  return { renderSVG };
+  return { renderSVG, escapeXml, sanitizeColor };
 })();

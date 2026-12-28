@@ -1,4 +1,4 @@
-const CACHE_NAME = 'unmatched-elo-v5';
+const CACHE_NAME = 'unmatched-elo-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -34,7 +34,21 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).catch(() => {
+        if (req.mode === 'navigate') {
+          return caches.match('./index.html');
+        }
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
+      });
+    })
   );
 });

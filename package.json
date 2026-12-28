@@ -1,6 +1,6 @@
 {
   "name": "unmatched-elo-tracker",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Bilingual (FA/EN) Offline-first Unmatched Board Game Elo (1v1, 2v2, 3P/4P FFA), Draft & Randomizer PWA / Capacitor Android App",
   "scripts": {
     "start": "npx serve docs -l 3000",
