@@ -1,5 +1,5 @@
 const assert = require('assert');
-const Elo = require('../www/js/elo.js');
+const Elo = require('../docs/js/elo.js');
 
 console.log('Running Unmatched Elo Engine unit tests...');
 

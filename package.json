@@ -3,7 +3,7 @@
   "version": "2.1.0",
   "description": "Bilingual (FA/EN) Offline-first Unmatched Board Game Elo & Analytics PWA / Capacitor Android App",
   "scripts": {
-    "start": "npx serve www -l 3000",
+    "start": "npx serve docs -l 3000",
     "test": "node tests/elo.test.js",
     "cap:init": "npx cap add android",
     "cap:sync": "npx cap sync android",

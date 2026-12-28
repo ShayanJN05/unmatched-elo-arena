@@ -1,7 +1,7 @@
 {
   "appId": "com.unmatched.elotracker",
   "appName": "Unmatched Elo",
-  "webDir": "www",
+  "webDir": "docs",
   "bundledWebRuntime": false,
   "android": {
     "backgroundColor": "#110f16"
