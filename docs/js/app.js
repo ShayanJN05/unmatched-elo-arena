@@ -17,7 +17,15 @@
     fighters: [],
     maps: [],
     matches: [],
-    participants: []
+    participants: [],
+    draft: {
+      mode: '1v1',
+      format: 'quick',
+      allowedSets: null,
+      quickResult: null,
+      pick3Deal: null,
+      banPickSession: null
+    }
   };
 
   function toast(msg, isError = false) {
@@ -55,6 +63,8 @@
     renderHistory();
     renderNewPlayerAvatarPicker();
     renderManagePlayers();
+    renderDraftSetup();
+    renderDraftStage();
     if (document.getElementById('theme-modal').classList.contains('open')) {
       renderThemeGallery();
     }
@@ -601,6 +611,331 @@
     });
   }
 
+
+  // --- Draft & Randomizer Controller ---
+
+  function getUniqueSets() {
+    return [...new Set(state.fighters.map((f) => f.setName))];
+  }
+
+  function getRecentFighterIds(lastNMatches = 2) {
+    const recentMatchIds = new Set(state.matches.slice(0, lastNMatches).map((m) => m.id));
+    return [...new Set(state.participants.filter((pt) => recentMatchIds.has(pt.matchId)).map((pt) => pt.fighterId))];
+  }
+
+  function getFilteredDraftPool() {
+    const allSets = getUniqueSets();
+    if (!state.draft.allowedSets) {
+      state.draft.allowedSets = new Set(allSets);
+    }
+    const antiRepeat = document.getElementById('draft-antirepeat')?.checked;
+    const excludedIds = antiRepeat ? getRecentFighterIds(2) : [];
+    return UnmatchedDraft.filterPool(state.fighters, {
+      allowedSets: [...state.draft.allowedSets],
+      excludedIds
+    });
+  }
+
+  function renderDraftSetup() {
+    const chipsEl = document.getElementById('draft-set-chips');
+    if (!chipsEl) return;
+    const allSets = getUniqueSets();
+    if (!state.draft.allowedSets) {
+      state.draft.allowedSets = new Set(allSets);
+      state.draft._knownSets = new Set(allSets);
+    } else {
+      if (!state.draft._knownSets) state.draft._knownSets = new Set(allSets);
+      allSets.forEach((s) => {
+        if (!state.draft._knownSets.has(s)) {
+          state.draft._knownSets.add(s);
+          state.draft.allowedSets.add(s);
+        }
+      });
+    }
+
+    chipsEl.innerHTML = allSets.map((setName) => `
+      <button type="button" class="set-chip ${state.draft.allowedSets.has(setName) ? 'active' : ''}" data-set="${setName}">
+        ${setName}
+      </button>
+    `).join('');
+
+    chipsEl.querySelectorAll('.set-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const s = btn.dataset.set;
+        if (state.draft.allowedSets.has(s)) state.draft.allowedSets.delete(s);
+        else state.draft.allowedSets.add(s);
+        renderDraftSetup();
+      });
+    });
+
+    const pool = getFilteredDraftPool();
+    document.getElementById('draft-pool-count').textContent = t('draftPoolCount', { n: pool.length });
+    document.getElementById('wrap-draft-balanced').classList.toggle('hidden', state.draft.format !== 'quick');
+  }
+
+  function renderFighterCardHTML(fighter, { extraClass = '', tagHTML = '', disabled = false, dataAttrs = '' } = {}) {
+    const th = UnmatchedThemes.getTheme(fighter.id);
+    return `
+      <button type="button" class="draft-fcard ${extraClass}" ${disabled ? 'disabled' : ''} ${dataAttrs}
+        style="--f-accent:${th.accent};--f-bg:${th.bgTint};--f-surface:${th.surface2Tint};--f-border:${th.borderTint};--f-glow:${th.glow};">
+        ${tagHTML}
+        <div class="draft-fcard-icon">${th.emblem}</div>
+        <div class="draft-fcard-name">${fighter.name}</div>
+        <div class="draft-fcard-sub">Elo ${fighter.elo} • ${fighter.role}</div>
+      </button>
+    `;
+  }
+
+  function startDraft() {
+    const pool = getFilteredDraftPool();
+    const mode = state.draft.mode;
+    const fmt = state.draft.format;
+
+    state.draft.quickResult = null;
+    state.draft.pick3Deal = null;
+    state.draft.banPickSession = null;
+
+    try {
+      if (fmt === 'quick') {
+        const balanced = document.getElementById('draft-balanced').checked;
+        state.draft.quickResult = UnmatchedDraft.quickRandomize(pool, state.maps, { mode, balanced });
+      } else if (fmt === 'pick3') {
+        state.draft.pick3Deal = UnmatchedDraft.dealPickOfThree(pool, state.maps, { mode });
+      } else if (fmt === 'banpick') {
+        state.draft.banPickSession = UnmatchedDraft.createBanPickSession(pool, state.maps, { mode });
+      }
+      renderDraftStage();
+      document.getElementById('draft-stage-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (err) {
+      const m = /NEED_(\d+)_FIGHTERS/.exec(err.message || '');
+      const needed = m ? m[1] : 2;
+      toast(t('draftErrPool', { n: needed }), true);
+    }
+  }
+
+  function handoffDraftToLog({ mode, team1Ids, team2Ids, mapId, firstPlayerTeam }) {
+    state.mode = mode;
+    document.querySelectorAll('#mode-selector button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+    const is2v2 = mode === '2v2';
+    document.getElementById('t1-slot2').classList.toggle('hidden', !is2v2);
+    document.getElementById('t2-slot2').classList.toggle('hidden', !is2v2);
+    updateModeLabels();
+
+    if (team1Ids[0]) document.getElementById('t1-f1').value = team1Ids[0];
+    if (team2Ids[0]) document.getElementById('t2-f1').value = team2Ids[0];
+    if (is2v2) {
+      if (team1Ids[1]) document.getElementById('t1-f2').value = team1Ids[1];
+      if (team2Ids[1]) document.getElementById('t2-f2').value = team2Ids[1];
+    }
+    if (mapId) document.getElementById('match-map').value = mapId;
+    if (firstPlayerTeam) document.getElementById('match-first').value = String(firstPlayerTeam);
+
+    updateArenaTeamCards();
+    switchTab('tab-log');
+    toast(t('draftHandoffToast'));
+  }
+
+  function renderDraftStage() {
+    const card = document.getElementById('draft-stage-card');
+    const body = document.getElementById('draft-stage-body');
+    if (!card || !body) return;
+
+    const { quickResult, pick3Deal, banPickSession } = state.draft;
+    if (!quickResult && !pick3Deal && !banPickSession) {
+      card.classList.add('hidden');
+      return;
+    }
+    card.classList.remove('hidden');
+
+    if (quickResult) {
+      const r = quickResult;
+      const firstLbl = r.firstPlayerTeam === 1 ? t('firstTeam1') : t('firstTeam2');
+      body.innerHTML = `
+        <div class="draft-meta-bar">
+          <span>🗺️ <strong>${r.map ? r.map.name : t('unknownMap')}</strong></span>
+          <span>🪙 ${t('draftCoinFlip')} <strong>${firstLbl}</strong></span>
+          <span>⚖️ ${t('draftEloDiff')} <strong>${r.eloDiff}</strong></span>
+        </div>
+        <div class="draft-vs-grid">
+          <div class="draft-team-panel">
+            <div style="font-weight:800;margin-bottom:10px;color:var(--primary)">${r.mode === '2v2' ? t('team1Label') : t('fighter1Label')}</div>
+            <div class="draft-fighter-grid" style="margin:0;">
+              ${r.team1Fighters.map((f) => renderFighterCardHTML(f, { extraClass: 'picked-1', disabled: true })).join('')}
+            </div>
+          </div>
+          <div class="draft-team-panel team-2">
+            <div style="font-weight:800;margin-bottom:10px;color:var(--accent)">${r.mode === '2v2' ? t('team2Label') : t('fighter2Label')}</div>
+            <div class="draft-fighter-grid" style="margin:0;">
+              ${r.team2Fighters.map((f) => renderFighterCardHTML(f, { extraClass: 'picked-2', disabled: true })).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <button type="button" class="btn btn-secondary" id="btn-draft-reroll">${t('draftRerollBtn')}</button>
+          <button type="button" class="btn btn-primary" id="btn-draft-handoff">${t('draftSendBtn')}</button>
+        </div>
+      `;
+
+      document.getElementById('btn-draft-reroll').addEventListener('click', startDraft);
+      document.getElementById('btn-draft-handoff').addEventListener('click', () => {
+        handoffDraftToLog({
+          mode: r.mode,
+          team1Ids: r.team1Fighters.map((f) => f.id),
+          team2Ids: r.team2Fighters.map((f) => f.id),
+          mapId: r.map?.id,
+          firstPlayerTeam: r.firstPlayerTeam
+        });
+      });
+      return;
+    }
+
+    if (pick3Deal) {
+      const d = pick3Deal;
+      const firstLbl = d.firstPlayerTeam === 1 ? t('firstTeam1') : t('firstTeam2');
+      const allSelected = d.slots.every((s) => Boolean(s.selectedId));
+
+      body.innerHTML = `
+        <div class="draft-meta-bar">
+          <span>🗺️ <strong>${d.map ? d.map.name : t('unknownMap')}</strong></span>
+          <span>🪙 ${t('draftCoinFlip')} <strong>${firstLbl}</strong></span>
+        </div>
+        ${d.slots.map((slot) => {
+          const title = slot.team === 1
+            ? t('draftTeam1Slot', { n: slot.slotIndex + 1 })
+            : t('draftTeam2Slot', { n: slot.slotIndex + 1 });
+          return `
+            <div class="pick3-slot-box">
+              <div class="pick3-slot-title">${title}</div>
+              <div class="draft-fighter-grid" style="margin:0;">
+                ${slot.options.map((f) => {
+                  const isPicked = slot.selectedId === f.id;
+                  const cls = isPicked ? (slot.team === 1 ? 'picked-1' : 'picked-2') : '';
+                  const tag = isPicked ? `<span class="draft-tag ${slot.team === 2 ? 't2' : ''}">${t('draftPickedTag', { team: slot.team })}</span>` : '';
+                  return renderFighterCardHTML(f, {
+                    extraClass: cls,
+                    tagHTML: tag,
+                    dataAttrs: `data-pick3-slot="${slot.id}" data-fid="${f.id}"`
+                  });
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+        <div class="grid-2">
+          <button type="button" class="btn btn-secondary" id="btn-draft-reroll">${t('draftRerollBtn')}</button>
+          <button type="button" class="btn btn-primary" id="btn-draft-handoff" ${allSelected ? '' : 'style="opacity:0.6"'}>${t('draftSendBtn')}</button>
+        </div>
+      `;
+
+      body.querySelectorAll('[data-pick3-slot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const slot = d.slots.find((s) => s.id === btn.dataset.pick3Slot);
+          if (slot) slot.selectedId = btn.dataset.fid;
+          renderDraftStage();
+        });
+      });
+
+      document.getElementById('btn-draft-reroll').addEventListener('click', startDraft);
+      document.getElementById('btn-draft-handoff').addEventListener('click', () => {
+        if (!d.slots.every((s) => Boolean(s.selectedId))) {
+          return toast(t('draftErrSelectAll'), true);
+        }
+        const t1Ids = d.slots.filter((s) => s.team === 1).map((s) => s.selectedId);
+        const t2Ids = d.slots.filter((s) => s.team === 2).map((s) => s.selectedId);
+        handoffDraftToLog({
+          mode: d.mode,
+          team1Ids: t1Ids,
+          team2Ids: t2Ids,
+          mapId: d.map?.id,
+          firstPlayerTeam: d.firstPlayerTeam
+        });
+      });
+      return;
+    }
+
+    if (banPickSession) {
+      const s = banPickSession;
+      const done = UnmatchedDraft.isSessionComplete(s);
+      const firstLbl = s.firstPlayerTeam === 1 ? t('firstTeam1') : t('firstTeam2');
+      let bannerText = t('draftComplete');
+      if (!done) {
+        const cur = s.steps[s.stepIndex];
+        bannerText = cur.action === 'ban'
+          ? t('draftStepBan', { team: cur.team })
+          : t('draftStepPick', { team: cur.team });
+      }
+
+      body.innerHTML = `
+        <div class="draft-banner">
+          <span>${bannerText} (${Math.min(s.stepIndex + (done ? 0 : 1), s.steps.length)}/${s.steps.length})</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-draft-undo" ${s.stepIndex === 0 ? 'disabled' : ''}>${t('draftUndoBtn')}</button>
+        </div>
+        <div class="draft-meta-bar">
+          <span>🗺️ <strong>${s.map ? s.map.name : t('unknownMap')}</strong></span>
+          <span>🪙 ${t('draftCoinFlip')} <strong>${firstLbl}</strong></span>
+        </div>
+        <div class="draft-fighter-grid">
+          ${s.pool.map((f) => {
+            const isBan = s.bannedIds.includes(f.id);
+            const isT1 = s.team1Ids.includes(f.id);
+            const isT2 = s.team2Ids.includes(f.id);
+            let cls = '';
+            let tag = '';
+            if (isBan) {
+              cls = 'banned';
+              tag = `<span class="draft-tag ban">${t('draftBannedTag')}</span>`;
+            } else if (isT1) {
+              cls = 'picked-1';
+              tag = `<span class="draft-tag">${t('draftPickedTag', { team: 1 })}</span>`;
+            } else if (isT2) {
+              cls = 'picked-2';
+              tag = `<span class="draft-tag t2">${t('draftPickedTag', { team: 2 })}</span>`;
+            }
+            return renderFighterCardHTML(f, {
+              extraClass: cls,
+              tagHTML: tag,
+              disabled: done || isBan || isT1 || isT2,
+              dataAttrs: `data-bp-fid="${f.id}"`
+            });
+          }).join('')}
+        </div>
+        ${done ? `
+          <div class="grid-2">
+            <button type="button" class="btn btn-secondary" id="btn-draft-reroll">${t('draftRerollBtn')}</button>
+            <button type="button" class="btn btn-primary" id="btn-draft-handoff">${t('draftSendBtn')}</button>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('btn-draft-undo').addEventListener('click', () => {
+        state.draft.banPickSession = UnmatchedDraft.undoBanPickStep(state.draft.banPickSession);
+        renderDraftStage();
+      });
+
+      body.querySelectorAll('[data-bp-fid]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.draft.banPickSession = UnmatchedDraft.applyBanPickStep(state.draft.banPickSession, btn.dataset.bpFid);
+          renderDraftStage();
+        });
+      });
+
+      if (done) {
+        document.getElementById('btn-draft-reroll').addEventListener('click', startDraft);
+        document.getElementById('btn-draft-handoff').addEventListener('click', () => {
+          handoffDraftToLog({
+            mode: s.mode,
+            team1Ids: s.team1Ids,
+            team2Ids: s.team2Ids,
+            mapId: s.map?.id,
+            firstPlayerTeam: s.firstPlayerTeam
+          });
+        });
+      }
+    }
+  }
+
   // --- Event Listeners ---
 
   document.getElementById('btn-toggle-lang').addEventListener('click', () => {
@@ -795,6 +1130,35 @@
       toast(t('toastReset'));
     }
   });
+
+  // Draft & Randomizer listeners
+  document.querySelectorAll('#draft-mode-selector button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#draft-mode-selector button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.draft.mode = btn.dataset.dmode;
+      state.draft.quickResult = null;
+      state.draft.pick3Deal = null;
+      state.draft.banPickSession = null;
+      renderDraftStage();
+    });
+  });
+
+  document.querySelectorAll('#draft-format-selector button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#draft-format-selector button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.draft.format = btn.dataset.fmt;
+      state.draft.quickResult = null;
+      state.draft.pick3Deal = null;
+      state.draft.banPickSession = null;
+      renderDraftSetup();
+      renderDraftStage();
+    });
+  });
+
+  document.getElementById('draft-antirepeat').addEventListener('change', renderDraftSetup);
+  document.getElementById('btn-start-draft').addEventListener('click', startDraft);
 
   // Boot
   UnmatchedI18n.init();

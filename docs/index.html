@@ -38,6 +38,7 @@
     <!-- Desktop Sidebar -->
     <aside class="sidebar" aria-label="Main Navigation">
       <button type="button" class="nav-btn active" data-tab="tab-log"><span>⚔️</span><span data-i18n="navLog">ثبت نبرد جدید</span></button>
+      <button type="button" class="nav-btn" data-tab="tab-draft"><span>🎲</span><span data-i18n="navDraft">درفت و رندومایزر</span></button>
       <button type="button" class="nav-btn" data-tab="tab-rank"><span>🏆</span><span data-i18n="navRank">جدول رنکینگ و Tier</span></button>
       <button type="button" class="nav-btn" data-tab="tab-stats"><span>📊</span><span data-i18n="navStats">تحلیل‌ها و آمار</span></button>
       <button type="button" class="nav-btn" data-tab="tab-history"><span>📜</span><span data-i18n="navHistory">تاریخچه نبردها</span></button>
@@ -151,6 +152,47 @@
           <input type="text" id="match-notes" data-i18n-placeholder="notesPlaceholder" placeholder="مثلاً: پیروزی نفس‌گیر با ۱ جون باقی‌مانده!" />
 
           <button type="button" class="btn btn-primary" id="btn-save-match" data-i18n="saveMatchBtn">⚔️ ثبت نتیجه و محاسبه Elo</button>
+        </div>
+      </section>
+
+      <!-- TAB 1.5: DRAFT & RANDOMIZER -->
+      <section id="tab-draft" class="tab-section">
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-accent" data-i18n="draftTitle">درفت و انتخاب تصادفی نبرد</span>
+            <span id="draft-pool-count" style="font-size:0.76rem;color:var(--muted)"></span>
+          </div>
+
+          <div class="segmented" id="draft-mode-selector">
+            <button type="button" class="active" data-dmode="1v1" data-i18n="mode1v1">⚔️ دوئل تک‌به‌تک (1v1)</button>
+            <button type="button" data-dmode="2v2" data-i18n="mode2v2">🛡️ نبرد تیمی (2v2)</button>
+          </div>
+
+          <div class="segmented" id="draft-format-selector">
+            <button type="button" class="active" data-fmt="quick" data-i18n="draftFmtQuick">🎲 تصادفی سریع</button>
+            <button type="button" data-fmt="pick3" data-i18n="draftFmtPick3">🃏 انتخاب ۱ از ۳</button>
+            <button type="button" data-fmt="banpick" data-i18n="draftFmtBanPick">🚫 بن و پیک</button>
+          </div>
+
+          <div class="draft-toggles">
+            <label class="toggle-check" id="wrap-draft-balanced">
+              <input type="checkbox" id="draft-balanced" checked />
+              <span data-i18n="draftBalancedLbl">⚖️ تعادل هوشمند بر اساس Fighter Elo</span>
+            </label>
+            <label class="toggle-check">
+              <input type="checkbox" id="draft-antirepeat" />
+              <span data-i18n="draftAntiRepeatLbl">🔄 حذف مبارزان ۲ بازی اخیر (Anti-Repeat)</span>
+            </label>
+          </div>
+
+          <label data-i18n="draftSetsLbl">فیلتر جعبه‌ها (Sets) در استخر درفت:</label>
+          <div class="set-chips" id="draft-set-chips"></div>
+
+          <button type="button" class="btn btn-primary" id="btn-start-draft" data-i18n="draftStartBtn">🎲 شروع درفت / قرعه‌کشی</button>
+        </div>
+
+        <div class="card hidden" id="draft-stage-card">
+          <div id="draft-stage-body"></div>
         </div>
       </section>
 
@@ -299,6 +341,10 @@
       <span class="icon">⚔️</span>
       <span data-i18n="navLogShort">ثبت بازی</span>
     </button>
+    <button type="button" class="nav-btn" data-tab="tab-draft">
+      <span class="icon">🎲</span>
+      <span data-i18n="navDraftShort">درفت</span>
+    </button>
     <button type="button" class="nav-btn" data-tab="tab-rank">
       <span class="icon">🏆</span>
       <span data-i18n="navRankShort">رنکینگ</span>
@@ -322,6 +368,7 @@
   <script src="./js/seed.js"></script>
   <script src="./js/themes.js"></script>
   <script src="./js/avatars.js"></script>
+  <script src="./js/draft.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/chart.js"></script>
   <script src="./js/app.js"></script>
