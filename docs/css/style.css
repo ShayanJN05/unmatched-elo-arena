@@ -1489,3 +1489,9 @@ nav.bottom-nav button.active {
 .tourn-map-name { font-size: 0.84rem; font-weight: 800; }
 .tourn-map-set { font-size: 0.68rem; color: var(--muted); }
 .draft-tag.map-win { background: var(--green); color: #052e16; }
+
+/* Mobile: give the battlefield name its own full-width row */
+@media (max-width: 599px) {
+  .map-inline-pill { flex-wrap: wrap; }
+  .map-inline-pill select { flex: 1 0 100%; width: 100%; min-width: 0; direction: ltr; text-overflow: ellipsis; }
+}
