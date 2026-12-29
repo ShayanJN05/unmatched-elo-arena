@@ -29,6 +29,8 @@ window.SEED_DATA = {
   ],
   maps: [
     { id: 'm_hanging_gardens', name: 'Hanging Gardens', setName: 'Battle of Legends, Vol. 2', maxPlayers: 4 },
+    { id: 'm_santa_catalina', name: 'Santa Catalina', setName: 'Battle of Legends, Vol. 3', maxPlayers: 4 },
+    { id: 'm_venice', name: 'Venice', setName: 'Battle of Legends, Vol. 3', maxPlayers: 4 },
     { id: 'm_azuchi_castle', name: 'Azuchi Castle', setName: "Sun's Origin", maxPlayers: 2 },
     { id: 'm_soho', name: 'Soho', setName: 'Cobble & Fog', maxPlayers: 4 },
     { id: 'm_baskerville', name: 'Baskerville Manor', setName: 'Cobble & Fog', maxPlayers: 4 },
