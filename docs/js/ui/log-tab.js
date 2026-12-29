@@ -1,5 +1,5 @@
 window.LogTab = (function () {
-  const { esc, t, icon, isFFAMode, getFFACount, toast, haptic, getRecentFighterIds, renderEmptyState } = ArenaUtils;
+  const { esc, t, icon, isFFAMode, getFFACount, toast, haptic, sound, savePrefs, getRecentFighterIds, renderEmptyState } = ArenaUtils;
   let isSaving = false;
 
   function ensureSelections(state) {
@@ -25,6 +25,46 @@ window.LogTab = (function () {
       if (!pIds.has(l.ffa[i].playerId)) l.ffa[i].playerId = sortedPlayers[i]?.id || '';
       if (!fIds.has(l.ffa[i].fighterId)) l.ffa[i].fighterId = sortedFighters[i]?.id || '';
     }
+  }
+
+  function pickRandomFighterId(state, currentId) {
+    const allowMirror = document.getElementById('allow-mirror-match')?.checked;
+    const used = new Set();
+    if (!allowMirror) {
+      if (isFFAMode(state.mode)) {
+        const count = getFFACount(state.mode);
+        state.log.ffa.slice(0, count).forEach((s) => { if (s.fighterId) used.add(s.fighterId); });
+      } else {
+        ['t1f1', 't2f1'].forEach((k) => { if (state.log[k]) used.add(state.log[k]); });
+        if (state.mode === '2v2') {
+          ['t1f2', 't2f2'].forEach((k) => { if (state.log[k]) used.add(state.log[k]); });
+        }
+      }
+    }
+    let candidates = state.fighters.filter((f) => f.id !== currentId && !used.has(f.id));
+    if (candidates.length === 0) {
+      candidates = state.fighters.filter((f) => f.id !== currentId);
+    }
+    if (candidates.length === 0) return currentId;
+    return candidates[Math.floor(Math.random() * candidates.length)].id;
+  }
+
+  function triggerCelebration(state, payload, deps) {
+    let ffaWinnerIdx = -1;
+    if (isFFAMode(payload.mode) && Array.isArray(payload.ffaEntries)) {
+      ffaWinnerIdx = payload.ffaEntries.findIndex((e) => e.placement === 1);
+    }
+    state.celebrating = {
+      mode: payload.mode,
+      winnerTeam: payload.winnerTeam || null,
+      ffaWinnerIdx
+    };
+    clearTimeout(state._celebrateTimer);
+    renderShowdown(state, deps);
+    state._celebrateTimer = setTimeout(() => {
+      state.celebrating = null;
+      renderShowdown(state, deps);
+    }, 1500);
   }
 
   function updateFirstPlayerOptions(state) {
@@ -268,6 +308,7 @@ window.LogTab = (function () {
             const th = UnmatchedThemes.getTheme(slot.fighterId);
             const pat = UnmatchedThemes.getPatternDataURI(th.patternType, th.accent);
             const isWin = slot.placement === 1;
+            const isCeleb = Boolean(state.celebrating && state.celebrating.mode === state.mode && state.celebrating.ffaWinnerIdx === idx);
             const deltaVal = preview ? preview.deltas[idx] : null;
             const deltaText = deltaVal !== null
               ? (preview.mode === 'actual'
@@ -276,7 +317,7 @@ window.LogTab = (function () {
               : '';
 
             return `
-              <div class="showdown-half ffa-card ${isWin ? 'is-winner' : ''}"
+              <div class="showdown-half ffa-card ${isWin ? 'is-winner' : ''} ${isCeleb ? 'is-celebrating' : ''}"
                 style="--half-primary:${th.primary};--half-accent:${th.accent};--half-bg:${th.bgTint};--half-surface:${th.surface2Tint};--half-border:${th.borderTint};--half-pattern:${esc(pat)};">
                 <div class="showdown-half-top">
                   <button type="button" class="player-chip-btn" data-pick-player="ffa:${idx}">
@@ -284,7 +325,12 @@ window.LogTab = (function () {
                     <span>${esc(p ? p.name : t('tapPlayerHint'))}</span>
                     ${icon('chevronDown', 'icon-xs')}
                   </button>
-                  ${isWin ? `<span class="winner-crown-pill">${icon('crown', 'icon-xs')} ${esc(t('winnerBadge'))}</span>` : ''}
+                  <div class="half-top-actions">
+                    ${isWin ? `<span class="winner-crown-pill">${icon('crown', 'icon-xs')} ${esc(t('winnerBadge'))}</span>` : ''}
+                    <button type="button" class="card-dice-btn" data-random-fighter="ffa:${idx}" title="${esc(t('randomFighterTitle'))}" aria-label="${esc(t('randomFighterTitle'))}">
+                      ${icon('dice', 'icon-sm')}
+                    </button>
+                  </div>
                 </div>
 
                 <button type="button" class="fighter-hero-btn" data-pick-fighter="ffa:${idx}">
@@ -329,6 +375,16 @@ window.LogTab = (function () {
         });
       });
 
+      stage.querySelectorAll('[data-random-fighter]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.randomFighter.split(':')[1]);
+          state.log.ffa[idx].fighterId = pickRandomFighterId(state, state.log.ffa[idx].fighterId);
+          haptic('tap');
+          renderShowdown(state, { goToAddPlayer });
+        });
+      });
+
       stage.querySelectorAll('[data-ffa-place]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -360,11 +416,12 @@ window.LogTab = (function () {
       const th = UnmatchedThemes.getTheme(state.log[f1Key]);
       const pat = UnmatchedThemes.getPatternDataURI(th.patternType, th.accent);
       const isWin = state.winnerTeam === teamNum;
+      const isCeleb = Boolean(state.celebrating && state.celebrating.mode === state.mode && state.celebrating.winnerTeam === teamNum);
       const winDelta = preview ? (teamNum === 1 ? preview.t1WinDelta : preview.t2WinDelta) : null;
       const winExp = preview ? (teamNum === 1 ? preview.t1Exp : preview.t2Exp) : null;
 
       return `
-        <div class="showdown-half ${isWin ? 'is-winner' : ''}" data-select-winner="${teamNum}" tabindex="0" role="button" aria-pressed="${isWin}"
+        <div class="showdown-half ${isWin ? 'is-winner' : ''} ${isCeleb ? 'is-celebrating' : ''}" data-select-winner="${teamNum}" tabindex="0" role="button" aria-pressed="${isWin}"
           style="--half-primary:${th.primary};--half-accent:${th.accent};--half-bg:${th.bgTint};--half-surface:${th.surface2Tint};--half-border:${th.borderTint};--half-pattern:${esc(pat)};">
 
           <div class="showdown-half-top">
@@ -373,7 +430,12 @@ window.LogTab = (function () {
               <span>${esc(p1 ? p1.name : t('tapPlayerHint'))}</span>
               ${icon('chevronDown', 'icon-xs')}
             </button>
-            ${isWin ? `<span class="winner-crown-pill">${icon('crown', 'icon-xs')} ${esc(t('winnerBadge'))}</span>` : ''}
+            <div class="half-top-actions">
+              ${isWin ? `<span class="winner-crown-pill">${icon('crown', 'icon-xs')} ${esc(t('winnerBadge'))}</span>` : ''}
+              <button type="button" class="card-dice-btn" data-random-fighter="${f1Key}" title="${esc(t('randomFighterTitle'))}" aria-label="${esc(t('randomFighterTitle'))}">
+                ${icon('dice', 'icon-sm')}
+              </button>
+            </div>
           </div>
 
           <button type="button" class="fighter-hero-btn" data-pick-fighter="${f1Key}">
@@ -388,10 +450,15 @@ window.LogTab = (function () {
                 ${p2 ? UnmatchedAvatars.renderHTML(p2.avatarId, 'av-sm') : ''}
                 <span>${esc(p2 ? p2.name : t('teammateLabel'))}</span>
               </button>
-              <button type="button" class="fighter-mini-pick" data-pick-fighter="${f2Key}">
-                <span>${esc(f2 ? f2.name : t('selectFighterBadge'))}</span>
-                ${icon('chevronDown', 'icon-xs')}
-              </button>
+              <div style="display:inline-flex;align-items:center;gap:4px;">
+                <button type="button" class="fighter-mini-pick" data-pick-fighter="${f2Key}">
+                  <span>${esc(f2 ? f2.name : t('selectFighterBadge'))}</span>
+                  ${icon('chevronDown', 'icon-xs')}
+                </button>
+                <button type="button" class="card-dice-btn mini" data-random-fighter="${f2Key}" title="${esc(t('randomFighterTitle'))}" aria-label="${esc(t('randomFighterTitle'))}">
+                  ${icon('dice', 'icon-xs')}
+                </button>
+              </div>
             </div>
           ` : ''}
 
@@ -412,7 +479,7 @@ window.LogTab = (function () {
       </div>
       <div class="showdown-split">
         ${renderHalf(1)}
-        <div class="vs-medallion" aria-hidden="true">VS</div>
+        <button type="button" class="vs-medallion" id="btn-swap-sides" title="${esc(t('swapSidesTitle'))}" aria-label="${esc(t('swapSidesTitle'))}">VS</button>
         ${renderHalf(2)}
       </div>
     `;
@@ -457,6 +524,34 @@ window.LogTab = (function () {
           renderShowdown(state, { goToAddPlayer });
         });
       });
+    });
+
+    // Random fighter dice button on each card
+    stage.querySelectorAll('[data-random-fighter]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const key = btn.dataset.randomFighter;
+        state.log[key] = pickRandomFighterId(state, state.log[key]);
+        haptic('tap');
+        renderShowdown(state, { goToAddPlayer });
+      });
+    });
+
+    // Clicking VS medallion swaps both sides (players + fighters + winner)
+    document.getElementById('btn-swap-sides')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const l = state.log;
+      [l.t1p1, l.t2p1] = [l.t2p1, l.t1p1];
+      [l.t1f1, l.t2f1] = [l.t2f1, l.t1f1];
+      if (state.mode === '2v2') {
+        [l.t1p2, l.t2p2] = [l.t2p2, l.t1p2];
+        [l.t1f2, l.t2f2] = [l.t2f2, l.t1f2];
+      }
+      if (state.winnerTeam === 1) state.winnerTeam = 2;
+      else if (state.winnerTeam === 2) state.winnerTeam = 1;
+      haptic('tap');
+      renderShowdown(state, { goToAddPlayer });
+      toast(t('toastSwapped'));
     });
   }
 
@@ -523,7 +618,12 @@ window.LogTab = (function () {
       }
     }
 
-    if (mapId) document.getElementById('match-map').value = mapId;
+    if (mapId) {
+      document.getElementById('match-map').value = mapId;
+      savePrefs({ lastMode: mode, lastMapId: mapId });
+    } else {
+      savePrefs({ lastMode: mode });
+    }
     renderShowdown(state, { goToAddPlayer });
     if (firstPlayerTeam) document.getElementById('match-first').value = String(firstPlayerTeam);
     switchTab('tab-log');
@@ -537,6 +637,7 @@ window.LogTab = (function () {
         btn.classList.add('active');
         state.mode = btn.dataset.mode;
         state.winnerTeam = null;
+        savePrefs({ lastMode: state.mode });
         renderShowdown(state, { goToAddPlayer });
       });
     });
@@ -663,8 +764,9 @@ window.LogTab = (function () {
             return `${pMap.get(pt.playerId)} ${d >= 0 ? '+' : ''}${d}`;
           }).join(' | ');
           state.lastSavedMatch = { matchId: res.match.id, summary };
-          renderShowdown(state, { goToAddPlayer });
           haptic('success');
+          sound.play('win');
+          triggerCelebration(state, payload, { goToAddPlayer });
           toast(t('toastSaved', { summary }));
         }
       } catch (err) {

@@ -148,6 +148,140 @@ window.ArenaUtils = (function () {
     } catch (_) {}
   }
 
+
+  const PREFS_KEY = 'unmatched_user_prefs';
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function savePrefs(patch) {
+    try {
+      const next = { ...loadPrefs(), ...patch };
+      localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+      return next;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  // --- Lightweight Web Audio API Synthesizer (100% Offline, Zero Assets) ---
+  const SOUND_KEY = 'unmatched_sfx_muted';
+  let audioCtx = null;
+
+  function getAudioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  const sound = {
+    isMuted() {
+      try {
+        return localStorage.getItem(SOUND_KEY) === '1';
+      } catch (_) {
+        return false;
+      }
+    },
+    setMuted(muted) {
+      try {
+        localStorage.setItem(SOUND_KEY, muted ? '1' : '0');
+      } catch (_) {}
+      return this.isMuted();
+    },
+    toggleMute() {
+      return this.setMuted(!this.isMuted());
+    },
+    play(type) {
+      if (this.isMuted()) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'ban') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(88, now + 0.13);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+          return;
+        }
+
+        if (type === 'win') {
+          const notes = [523.25, 659.25, 783.99]; // C5 -> E5 -> G5
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const start = now + idx * 0.065;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.12, start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.23);
+          });
+        }
+      } catch (_) {}
+    }
+  };
+
+  // --- Screen Wake Lock Manager (keeps screen awake during active Draft/Ban) ---
+  let wakeSentinel = null;
+  let wakeWanted = false;
+
+  async function requestWake() {
+    if (!wakeWanted) return;
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
+    try {
+      if (wakeSentinel && !wakeSentinel.released) return;
+      wakeSentinel = await navigator.wakeLock.request('screen');
+      wakeSentinel.addEventListener('release', () => {
+        wakeSentinel = null;
+      });
+    } catch (_) {}
+  }
+
+  async function releaseWake() {
+    try {
+      if (wakeSentinel) {
+        await wakeSentinel.release();
+        wakeSentinel = null;
+      }
+    } catch (_) {}
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && wakeWanted) {
+        requestWake();
+      }
+    });
+  }
+
+  const wakeLock = {
+    setActive(active) {
+      wakeWanted = Boolean(active);
+      if (wakeWanted) requestWake();
+      else releaseWake();
+    }
+  };
+
   return {
     esc,
     t,
@@ -160,6 +294,10 @@ window.ArenaUtils = (function () {
     getRecentFighterIds,
     renderEmptyState,
     haptic,
+    loadPrefs,
+    savePrefs,
+    sound,
+    wakeLock,
     exportJsonFile
   };
 })();

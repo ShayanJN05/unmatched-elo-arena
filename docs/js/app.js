@@ -5,7 +5,7 @@
     });
   }
 
-  const { esc, t, toast, fillSelect } = ArenaUtils;
+  const { esc, t, icon, toast, fillSelect, loadPrefs, savePrefs, sound } = ArenaUtils;
 
   const state = {
     mode: '1v1',
@@ -14,6 +14,7 @@
     rankSeason: 'all',
     editingMatchId: null,
     lastSavedMatch: null,
+    celebrating: null,
     selectedNewAvatar: 'av_geralt',
     activeThemeId: 'default',
     log: {
@@ -53,6 +54,7 @@
     });
     const manageBtn = document.getElementById('btn-open-manage');
     if (manageBtn) manageBtn.classList.toggle('active', tabId === 'tab-manage');
+    DraftTab.syncWakeLock(state);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -108,8 +110,18 @@
     });
   }
 
+  function updateSoundButton() {
+    const btn = document.getElementById('btn-toggle-sound');
+    if (!btn) return;
+    const muted = sound.isMuted();
+    btn.innerHTML = icon(muted ? 'volumeX' : 'volume2');
+    btn.title = t(muted ? 'soundOffTitle' : 'soundOnTitle');
+    btn.classList.toggle('muted-btn', muted);
+  }
+
   async function renderAllDynamicViews() {
     updateDemoBanner();
+    updateSoundButton();
     renderDropdowns();
     LogTab.renderShowdown(state, { goToAddPlayer });
     await RankTab.render(state, { refreshState, goToAddPlayer });
@@ -144,6 +156,17 @@
   document.getElementById('btn-toggle-lang').addEventListener('click', () => {
     UnmatchedI18n.toggleLang();
     renderAllDynamicViews();
+  });
+
+  document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+    const muted = sound.toggleMute();
+    updateSoundButton();
+    if (!muted) sound.play('win');
+    toast(t(muted ? 'toastSoundOff' : 'toastSoundOn'));
+  });
+
+  document.getElementById('match-map').addEventListener('change', (e) => {
+    if (e.target.value) savePrefs({ lastMapId: e.target.value });
   });
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
@@ -195,6 +218,22 @@
   UnmatchedI18n.init();
   const loadedTheme = UnmatchedThemes.loadSavedTheme();
   state.activeThemeId = loadedTheme.id;
+
+  const savedPrefs = loadPrefs();
+  if (savedPrefs.lastMode && ['1v1', '2v2', 'ffa3', 'ffa4'].includes(savedPrefs.lastMode)) {
+    state.mode = savedPrefs.lastMode;
+    document.querySelectorAll('#mode-selector button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mode === state.mode);
+    });
+  }
+
   await UnmatchedDB.initSeedIfNeeded();
   await refreshState();
+
+  if (savedPrefs.lastMapId) {
+    const mapSel = document.getElementById('match-map');
+    if (mapSel && [...mapSel.options].some((o) => o.value === savedPrefs.lastMapId)) {
+      mapSel.value = savedPrefs.lastMapId;
+    }
+  }
 })();

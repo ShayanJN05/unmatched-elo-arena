@@ -351,7 +351,18 @@ main.content-area {
   align-items: center;
   justify-content: center;
   z-index: 4;
-  pointer-events: none;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.vs-medallion:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(232, 185, 84, 0.35);
+  transform: translate(-50%, -50%) scale(1.1);
+}
+.vs-medallion:active {
+  transform: translate(-50%, -50%) scale(0.95) rotate(180deg);
 }
 
 .showdown-half {
@@ -1489,3 +1500,76 @@ nav.bottom-nav button.active {
 .tourn-map-name { font-size: 0.84rem; font-weight: 800; }
 .tourn-map-set { font-size: 0.68rem; color: var(--muted); }
 .draft-tag.map-win { background: var(--green); color: #052e16; }
+
+/* v4.2 Polish: Winner Celebration, Card Dice Button, Sound Toggle */
+.icon-pill-btn.muted-btn {
+  opacity: 0.55;
+  color: var(--muted);
+}
+
+.half-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.card-dice-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.42);
+  color: var(--half-accent, var(--accent));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.card-dice-btn.mini {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+}
+
+.card-dice-btn:hover {
+  border-color: var(--half-accent, var(--accent));
+  background: rgba(0, 0, 0, 0.65);
+  transform: rotate(15deg) scale(1.06);
+}
+
+.card-dice-btn:active {
+  transform: rotate(-15deg) scale(0.94);
+}
+
+@keyframes winnerGlowPulse {
+  0% {
+    box-shadow: 0 0 0 2px var(--accent), 0 0 12px rgba(232, 185, 84, 0.35);
+    border-color: var(--accent);
+  }
+  40% {
+    box-shadow: 0 0 0 4px var(--accent), 0 0 38px rgba(232, 185, 84, 0.72);
+    border-color: #fde047;
+  }
+  100% {
+    box-shadow: 0 0 0 2px var(--green), 0 10px 26px rgba(34, 197, 94, 0.2);
+    border-color: var(--green);
+  }
+}
+
+@keyframes emblemCelebrate {
+  0% { transform: scale(1); filter: drop-shadow(0 0 0 transparent); }
+  35% { transform: scale(1.28); filter: drop-shadow(0 0 14px var(--half-accent, var(--accent))); }
+  70% { transform: scale(1.16); filter: drop-shadow(0 0 8px var(--half-accent, var(--accent))); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 0 transparent); }
+}
+
+.showdown-half.is-celebrating {
+  animation: winnerGlowPulse 1.4s ease-out;
+}
+
+.showdown-half.is-celebrating .fighter-hero-emblem {
+  animation: emblemCelebrate 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}

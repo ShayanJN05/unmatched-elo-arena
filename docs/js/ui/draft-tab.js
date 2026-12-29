@@ -1,5 +1,5 @@
 window.DraftTab = (function () {
-  const { esc, t, icon, isFFAMode, getFFACount, toast, haptic } = ArenaUtils;
+  const { esc, t, icon, isFFAMode, getFFACount, toast, haptic, sound, wakeLock } = ArenaUtils;
 
   const POOL_SIZE_OPTIONS = {
     '1v1': [4, 6],
@@ -150,12 +150,25 @@ window.DraftTab = (function () {
     document.getElementById('btn-pass-ready').addEventListener('click', onReveal);
   }
 
+  function isDraftActive(state) {
+    const { pick3Deal, banPickSession } = state.draft;
+    if (banPickSession && !UnmatchedDraft.isSessionComplete(banPickSession)) return true;
+    if (pick3Deal && !pick3Deal.slots.every((s) => Boolean(s.selectedId))) return true;
+    return false;
+  }
+
+  function syncWakeLock(state) {
+    const draftTabActive = document.getElementById('tab-draft')?.classList.contains('active');
+    wakeLock.setActive(Boolean(draftTabActive && isDraftActive(state)));
+  }
+
   function renderStage(state, deps) {
     const card = document.getElementById('draft-stage-card');
     const body = document.getElementById('draft-stage-body');
     if (!card || !body) return;
 
     const { quickResult, pick3Deal, banPickSession } = state.draft;
+    syncWakeLock(state);
     if (!quickResult && !pick3Deal && !banPickSession) {
       card.classList.add('hidden');
       return;
@@ -449,7 +462,10 @@ window.DraftTab = (function () {
       body.querySelectorAll('[data-bp-fid]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const step = state.draft.banPickSession.steps[state.draft.banPickSession.stepIndex];
-          if (step) haptic(step.action === 'ban' ? 'ban' : 'pick');
+          if (step) {
+            haptic(step.action === 'ban' ? 'ban' : 'pick');
+            if (step.action === 'ban') sound.play('ban');
+          }
           state.draft.banPickSession = UnmatchedDraft.applyBanPickStep(state.draft.banPickSession, btn.dataset.bpFid);
           renderStage(state, deps);
         });
@@ -458,6 +474,7 @@ window.DraftTab = (function () {
       body.querySelectorAll('[data-bp-mid]').forEach((btn) => {
         btn.addEventListener('click', () => {
           haptic('ban');
+          sound.play('ban');
           state.draft.banPickSession = UnmatchedDraft.applyBanPickStep(state.draft.banPickSession, btn.dataset.bpMid);
           renderStage(state, deps);
         });
@@ -509,5 +526,5 @@ window.DraftTab = (function () {
     document.getElementById('btn-start-draft').addEventListener('click', () => startDraft(state, deps));
   }
 
-  return { renderSetup, renderStage, bindEvents };
+  return { renderSetup, renderStage, syncWakeLock, bindEvents };
 })();

@@ -264,7 +264,14 @@ window.UnmatchedI18n = (function () {
       draftFighterPoolTitle: 'استخر مبارزان ({n} کارت)',
       draftMapPoolTitle: 'استخر نقشه‌ها (۳ نقشه)',
       draftMapSelectedTag: 'نقشه نبرد',
-      draftRerollPoolBtn: 'استخر جدید'
+      draftRerollPoolBtn: 'استخر جدید',
+      randomFighterTitle: 'مبارز تصادفی',
+      swapSidesTitle: 'جابه‌جایی دو طرف',
+      soundOnTitle: 'صدا روشن (برای بی‌صدا کلیک کنید)',
+      soundOffTitle: 'صدا خاموش (برای روشن کردن کلیک کنید)',
+      toastSoundOn: 'افکت‌های صوتی روشن شد.',
+      toastSoundOff: 'افکت‌های صوتی خاموش شد.',
+      toastSwapped: 'جای دو طرف عوض شد.'
     },
     en: {
       brandSub: 'Elo Rankings & Battle Analytics',
@@ -527,7 +534,14 @@ window.UnmatchedI18n = (function () {
       draftFighterPoolTitle: 'Fighter Pool ({n} Drawn)',
       draftMapPoolTitle: 'Battlefield Pool (3 Drawn)',
       draftMapSelectedTag: 'SELECTED',
-      draftRerollPoolBtn: 'New Pool'
+      draftRerollPoolBtn: 'New Pool',
+      randomFighterTitle: 'Random Fighter',
+      swapSidesTitle: 'Swap Sides',
+      soundOnTitle: 'Sound On (Click to mute)',
+      soundOffTitle: 'Sound Off (Click to unmute)',
+      toastSoundOn: 'Sound effects enabled.',
+      toastSoundOff: 'Sound effects muted.',
+      toastSwapped: 'Sides swapped.'
     }
   };
 
