@@ -1,19 +1,25 @@
 {
   "name": "unmatched-elo-tracker",
-  "version": "2.4.0",
+  "version": "4.0.0",
   "description": "Bilingual (FA/EN) Offline-first Unmatched Board Game Elo (1v1, 2v2, 3P/4P FFA), Draft & Randomizer PWA / Capacitor Android App",
+  "license": "MIT",
   "scripts": {
     "start": "npx serve docs -l 3000",
-    "test": "node tests/elo.test.js && node tests/draft.test.js",
+    "bump:sw": "node scripts/bump-sw.js",
+    "test": "node tests/elo.test.js && node tests/draft.test.js && node tests/db.test.js",
     "cap:init": "npx cap add android",
-    "cap:sync": "npx cap sync android",
-    "cap:open": "npx cap open android"
+    "cap:sync": "npm run bump:sw && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "fetch:font": "node scripts/fetch-font.js"
   },
   "dependencies": {
-    "@capacitor/core": "^6.1.0"
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/share": "^6.0.2"
   },
   "devDependencies": {
     "@capacitor/android": "^6.1.0",
-    "@capacitor/cli": "^6.1.0"
+    "@capacitor/cli": "^6.1.0",
+    "fake-indexeddb": "^6.0.0"
   }
 }

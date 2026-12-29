@@ -65,4 +65,12 @@ assert.throws(() => Elo.calculate2v2([1200, NaN], [1200, 1200], 1), TypeError);
 assert.throws(() => Elo.calculateFFA([{ rating: 1200, games: 5, placement: 1 }]), RangeError);
 assert.throws(() => Elo.calculateFFA([{ rating: 1200, games: 5 }, { rating: 1200, games: 5, placement: 2 }]), TypeError);
 
-console.log('✅ All Elo (1v1, 2v2, FFA, boundaries & validation) tests passed!');
+
+// 9. Skill-Adjusted Fighter Elo: strong player beating weak player grants less fighter Elo
+const strongPlayerWin = Elo.calculateFighterAdjusted1v1(1500, 1100, 1200, 1200, 1, 15, 15);
+const equalPlayerWin = Elo.calculateFighterAdjusted1v1(1200, 1200, 1200, 1200, 1, 15, 15);
+assert.ok(strongPlayerWin.deltaA < equalPlayerWin.deltaA, 'Strong player beating weak player should inflate fighter Elo less');
+assert.ok(strongPlayerWin.deltaA > 0);
+
+console.log('✅ All Elo (1v1, 2v2, FFA, Skill-Adjusted Fighter, boundaries & validation) tests passed!');
+

@@ -30,20 +30,29 @@
 
       <div class="header-actions">
         <button type="button" class="lang-toggle-btn" id="btn-toggle-lang" aria-label="Switch Language">EN</button>
-        <button type="button" class="theme-pill-btn" id="btn-open-themes" data-i18n-title="themeBtnTitle">
-          <span id="active-theme-pill">🎨 Unmatched Classic</span>
+        <button type="button" class="icon-pill-btn" id="btn-open-themes" data-i18n-title="themeBtnTitle" aria-label="Theme">
+          <span data-icon="palette"></span>
+          <span id="active-theme-pill" class="hide-xs">Unmatched Classic</span>
+        </button>
+        <button type="button" class="icon-pill-btn" id="btn-open-manage" data-i18n-title="manageBtnTitle" aria-label="Manage">
+          <span data-icon="settings"></span>
         </button>
       </div>
     </header>
 
-    <!-- Desktop Sidebar -->
+    <!-- Isolated Demo Mode Banner -->
+    <div id="demo-mode-banner" class="demo-banner hidden" role="alert">
+      <span class="inline-meta"><span data-icon="flask"></span><span data-i18n="demoBannerText">حالت دمو فعال است (دیتابیس جداگانه — دیتای واقعی شما امن است)</span></span>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-exit-demo" data-i18n="demoExitBtn">خروج از دمو</button>
+    </div>
+
+    <!-- Desktop Sidebar (4 core tabs + Manage) -->
     <aside class="sidebar" aria-label="Main Navigation">
-      <button type="button" class="nav-btn active" data-tab="tab-log"><span>⚔️</span><span data-i18n="navLog">ثبت نبرد جدید</span></button>
-      <button type="button" class="nav-btn" data-tab="tab-draft"><span>🎲</span><span data-i18n="navDraft">درفت و رندومایزر</span></button>
-      <button type="button" class="nav-btn" data-tab="tab-rank"><span>🏆</span><span data-i18n="navRank">جدول رنکینگ و Tier</span></button>
-      <button type="button" class="nav-btn" data-tab="tab-stats"><span>📊</span><span data-i18n="navStats">تحلیل‌ها و آمار</span></button>
-      <button type="button" class="nav-btn" data-tab="tab-history"><span>📜</span><span data-i18n="navHistory">تاریخچه نبردها</span></button>
-      <button type="button" class="nav-btn" data-tab="tab-manage"><span>⚙️</span><span data-i18n="navManage">بازیکنان و مدیریت</span></button>
+      <button type="button" class="nav-btn active" data-tab="tab-log"><span data-icon="swords"></span><span data-i18n="navLog">ثبت نبرد جدید</span></button>
+      <button type="button" class="nav-btn" data-tab="tab-draft"><span data-icon="dice"></span><span data-i18n="navDraft">درفت و رندومایزر</span></button>
+      <button type="button" class="nav-btn" data-tab="tab-rank"><span data-icon="trophy"></span><span data-i18n="navRank">جدول رنکینگ و Tier</span></button>
+      <button type="button" class="nav-btn" data-tab="tab-stats"><span data-icon="chart"></span><span data-i18n="navStats">تحلیل‌ها و آمار</span></button>
+      <button type="button" class="nav-btn" data-tab="tab-manage"><span data-icon="settings"></span><span data-i18n="navManage">بازیکنان و مدیریت</span></button>
 
       <div class="sidebar-footer">
         <strong style="color:var(--accent)" data-i18n="sidebarDbTitle">دیتابیس داخلی IndexedDB</strong><br />
@@ -53,168 +62,135 @@
 
     <!-- Main Area -->
     <main class="content-area">
-      <!-- TAB 1: LOG MATCH -->
+      <!-- TAB 1: SHOWDOWN LOG MATCH -->
       <section id="tab-log" class="tab-section active">
-        <div class="card">
-          <div class="card-title">
-            <span class="card-title-accent" data-i18n="logTitle">ثبت نبرد جدید در آرنا</span>
-            <span style="font-size:0.76rem;color:var(--muted)" data-i18n="logSubtitle">محاسبه خودکار Elo</span>
-          </div>
-
-          <div class="segmented segmented-4" id="mode-selector">
-            <button type="button" class="active" data-mode="1v1" data-i18n="mode1v1">⚔️ دوئل تک‌به‌تک (1v1)</button>
-            <button type="button" data-mode="2v2" data-i18n="mode2v2">🛡️ نبرد تیمی (2v2)</button>
-            <button type="button" data-mode="ffa3" data-i18n="modeFFA3">🔥 ۳ نفره (FFA)</button>
-            <button type="button" data-mode="ffa4" data-i18n="modeFFA4">💥 ۴ نفره (FFA)</button>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label for="match-map" data-i18n="mapLabel">نقشه نبرد (Battlefield)</label>
-              <select id="match-map"></select>
-            </div>
-            <div>
-              <label for="match-first" data-i18n="firstPlayerLabel">شروع‌کننده بازی (First Player)</label>
-              <select id="match-first">
-                <option value="" data-i18n="firstUnknown">نامشخص</option>
-                <option value="1" data-i18n="firstTeam1">تیم ۱ / بازیکن ۱</option>
-                <option value="2" data-i18n="firstTeam2">تیم ۲ / بازیکن ۲</option>
-              </select>
-            </div>
-          </div>
-
-          <div id="team-arena-wrap">
-          <div class="arena-grid">
-            <!-- Team 1 -->
-            <div class="team-box" id="team-box-1">
-              <div class="team-watermark" id="t1-watermark"></div>
-              <div class="team-header">
-                <span id="t1-label" data-i18n="fighter1Label">مبارز اول</span>
-                <span class="fighter-mini-badge" id="t1-badge"></span>
-              </div>
-              <div class="player-preview-strip" id="t1-player-preview"></div>
-              <div class="grid-2">
-                <div>
-                  <label for="t1-p1" data-i18n="playerLabel">بازیکن</label>
-                  <select id="t1-p1"></select>
-                </div>
-                <div>
-                  <label for="t1-f1" data-i18n="characterLabel">شخصیت</label>
-                  <select id="t1-f1"></select>
-                </div>
-              </div>
-              <div class="grid-2 hidden" id="t1-slot2">
-                <div>
-                  <label for="t1-p2" data-i18n="teammateLabel">هم‌تیمی</label>
-                  <select id="t1-p2"></select>
-                </div>
-                <div>
-                  <label for="t1-f2" data-i18n="teammateCharLabel">شخصیت هم‌تیمی</label>
-                  <select id="t1-f2"></select>
-                </div>
-              </div>
-            </div>
-
-            <!-- Team 2 -->
-            <div class="team-box" id="team-box-2">
-              <div class="team-watermark" id="t2-watermark"></div>
-              <div class="team-header">
-                <span id="t2-label" data-i18n="fighter2Label">مبارز دوم</span>
-                <span class="fighter-mini-badge" id="t2-badge"></span>
-              </div>
-              <div class="player-preview-strip" id="t2-player-preview"></div>
-              <div class="grid-2">
-                <div>
-                  <label for="t2-p1" data-i18n="playerLabel">بازیکن</label>
-                  <select id="t2-p1"></select>
-                </div>
-                <div>
-                  <label for="t2-f1" data-i18n="characterLabel">شخصیت</label>
-                  <select id="t2-f1"></select>
-                </div>
-              </div>
-              <div class="grid-2 hidden" id="t2-slot2">
-                <div>
-                  <label for="t2-p2" data-i18n="teammateLabel">هم‌تیمی</label>
-                  <select id="t2-p2"></select>
-                </div>
-                <div>
-                  <label for="t2-f2" data-i18n="teammateCharLabel">شخصیت هم‌تیمی</label>
-                  <select id="t2-f2"></select>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <label data-i18n="winnerLabel">پیروز میدان</label>
-          <div class="winner-pick">
-            <button type="button" class="winner-btn selected-1" id="win-btn-1" data-winner="1" data-i18n="winTeam1">🏆 پیروزی تیم ۱</button>
-            <button type="button" class="winner-btn" id="win-btn-2" data-winner="2" data-i18n="winTeam2">🏆 پیروزی تیم ۲</button>
-          </div>
-
-          </div>
-
-          <div id="ffa-arena-wrap" class="hidden">
-            <div class="ffa-hint" data-i18n="ffaHint">رتبه هر بازیکن را بر اساس ترتیب حذف مشخص کنید (اگر فقط برنده مهم است، بقیه را روی نفر دوم بگذارید).</div>
-            <div class="arena-grid" id="ffa-arena-grid"></div>
-          </div>
-
-          <label for="match-notes" data-i18n="notesLabel">یادداشت نبرد (اختیاری)</label>
-          <input type="text" id="match-notes" data-i18n-placeholder="notesPlaceholder" placeholder="مثلاً: پیروزی نفس‌گیر با ۱ جون باقی‌مانده!" />
-
-          <button type="button" class="btn btn-primary" id="btn-save-match" data-i18n="saveMatchBtn">⚔️ ثبت نتیجه و محاسبه Elo</button>
+        <div id="edit-match-banner" class="edit-banner hidden">
+          <span class="inline-meta"><span data-icon="edit"></span><span data-i18n="editingMatchBanner">در حال ویرایش مسابقه</span></span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-edit" data-i18n="cancelEditBtn">لغو ویرایش</button>
         </div>
+
+        <div id="post-match-bar" class="post-match-bar hidden" role="status">
+          <div class="post-match-info">
+            <span class="inline-meta" style="color:var(--green);font-weight:800;"><span data-icon="check"></span><span data-i18n="postMatchSaved">نتیجه ثبت شد</span></span>
+            <span id="post-match-summary" class="post-match-summary"></span>
+          </div>
+          <div class="post-match-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-undo-last"><span data-icon="undo"></span><span data-i18n="undoMatchBtn">واگرد</span></button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-rematch"><span data-icon="rematch"></span><span data-i18n="rematchBtn">بازی برگشت</span></button>
+          </div>
+        </div>
+
+        <div class="segmented segmented-4" id="mode-selector">
+          <button type="button" class="active" data-mode="1v1" data-i18n="mode1v1">تک‌به‌تک (1v1)</button>
+          <button type="button" data-mode="2v2" data-i18n="mode2v2">تیمی (2v2)</button>
+          <button type="button" data-mode="ffa3" data-i18n="modeFFA3">۳ نفره (FFA)</button>
+          <button type="button" data-mode="ffa4" data-i18n="modeFFA4">۴ نفره (FFA)</button>
+        </div>
+
+        <!-- Visual Split-Arena Face-Off Stage -->
+        <div id="showdown-stage"></div>
+
+        <!-- Compact Map Bar + Save Action -->
+        <div class="showdown-footer-bar">
+          <div class="map-inline-pill">
+            <span data-icon="map"></span>
+            <label for="match-map" data-i18n="mapLabel">نقشه نبرد</label>
+            <select id="match-map"></select>
+          </div>
+
+          <button type="button" class="btn btn-primary showdown-save-btn" id="btn-save-match" disabled>
+            <span data-icon="swords"></span>
+            <span data-i18n="saveMatchBtn">ثبت نتیجه</span>
+          </button>
+        </div>
+
+        <!-- Collapsible Extra Match Details -->
+        <details class="extra-details">
+          <summary>
+            <span data-icon="chevronDown"></span>
+            <span data-i18n="moreOptionsLbl">تنظیمات بیشتر (نوبت، فصل، یادداشت)</span>
+          </summary>
+          <div class="extra-details-body">
+            <div class="grid-2">
+              <div>
+                <label for="match-first" data-i18n="firstPlayerLabel">شروع‌کننده بازی</label>
+                <select id="match-first">
+                  <option value="" data-i18n="firstUnknown">نامشخص</option>
+                  <option value="1" data-i18n="firstTeam1">تیم ۱ / بازیکن ۱</option>
+                  <option value="2" data-i18n="firstTeam2">تیم ۲ / بازیکن ۲</option>
+                </select>
+              </div>
+              <div>
+                <label for="match-season" data-i18n="seasonLabel">فصل (Season)</label>
+                <input type="text" id="match-season" value="S1" placeholder="S1" />
+              </div>
+            </div>
+            <label for="match-notes" data-i18n="notesLabel">یادداشت نبرد (اختیاری)</label>
+            <input type="text" id="match-notes" data-i18n-placeholder="notesPlaceholder" placeholder="مثلاً: پیروزی نفس‌گیر با ۱ جون باقی‌مانده!" />
+            <label class="toggle-check">
+              <input type="checkbox" id="allow-mirror-match" />
+              <span data-i18n="allowMirrorLbl">اجازه بازی آینه‌ای (کاراکتر تکراری)</span>
+            </label>
+          </div>
+        </details>
       </section>
 
-      <!-- TAB 1.5: DRAFT & RANDOMIZER -->
+      <!-- TAB 2: DRAFT & RANDOMIZER -->
       <section id="tab-draft" class="tab-section">
-        <div class="card">
-          <div class="card-title">
-            <span class="card-title-accent" data-i18n="draftTitle">درفت و انتخاب تصادفی نبرد</span>
-            <span id="draft-pool-count" style="font-size:0.76rem;color:var(--muted)"></span>
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title" data-i18n="draftTitle">درفت و انتخاب تصادفی نبرد</h2>
+            <span id="draft-pool-count" class="panel-meta"></span>
           </div>
 
           <div class="segmented segmented-4" id="draft-mode-selector">
-            <button type="button" class="active" data-dmode="1v1" data-i18n="mode1v1">⚔️ دوئل تک‌به‌تک (1v1)</button>
-            <button type="button" data-dmode="2v2" data-i18n="mode2v2">🛡️ نبرد تیمی (2v2)</button>
-            <button type="button" data-dmode="ffa3" data-i18n="modeFFA3">🔥 ۳ نفره (FFA)</button>
-            <button type="button" data-dmode="ffa4" data-i18n="modeFFA4">💥 ۴ نفره (FFA)</button>
+            <button type="button" class="active" data-dmode="1v1" data-i18n="mode1v1">تک‌به‌تک (1v1)</button>
+            <button type="button" data-dmode="2v2" data-i18n="mode2v2">تیمی (2v2)</button>
+            <button type="button" data-dmode="ffa3" data-i18n="modeFFA3">۳ نفره (FFA)</button>
+            <button type="button" data-dmode="ffa4" data-i18n="modeFFA4">۴ نفره (FFA)</button>
           </div>
 
           <div class="segmented" id="draft-format-selector">
-            <button type="button" class="active" data-fmt="quick" data-i18n="draftFmtQuick">🎲 تصادفی سریع</button>
-            <button type="button" data-fmt="pick3" data-i18n="draftFmtPick3">🃏 انتخاب ۱ از ۳</button>
-            <button type="button" data-fmt="banpick" data-i18n="draftFmtBanPick">🚫 بن و پیک</button>
+            <button type="button" class="active" data-fmt="quick" data-i18n="draftFmtQuick">تصادفی سریع</button>
+            <button type="button" data-fmt="pick3" data-i18n="draftFmtPick3">انتخاب ۱ از ۳</button>
+            <button type="button" data-fmt="banpick" data-i18n="draftFmtBanPick">بن و پیک</button>
           </div>
 
           <div class="draft-toggles">
             <label class="toggle-check" id="wrap-draft-balanced">
               <input type="checkbox" id="draft-balanced" checked />
-              <span data-i18n="draftBalancedLbl">⚖️ تعادل هوشمند بر اساس Fighter Elo</span>
+              <span data-i18n="draftBalancedLbl">تعادل هوشمند بر اساس Fighter Elo</span>
+            </label>
+            <label class="toggle-check hidden" id="wrap-draft-passphone">
+              <input type="checkbox" id="draft-passphone" checked />
+              <span data-i18n="passPhoneToggle">حالت «گوشی را به نفر بعد بده» (مخفی‌سازی نوبت)</span>
             </label>
             <label class="toggle-check">
               <input type="checkbox" id="draft-antirepeat" />
-              <span data-i18n="draftAntiRepeatLbl">🔄 حذف مبارزان ۲ بازی اخیر (Anti-Repeat)</span>
+              <span data-i18n="draftAntiRepeatLbl">حذف مبارزان ۲ بازی اخیر (Anti-Repeat)</span>
             </label>
           </div>
 
           <label data-i18n="draftSetsLbl">فیلتر جعبه‌ها (Sets) در استخر درفت:</label>
           <div class="set-chips" id="draft-set-chips"></div>
 
-          <button type="button" class="btn btn-primary" id="btn-start-draft" data-i18n="draftStartBtn">🎲 شروع درفت / قرعه‌کشی</button>
+          <button type="button" class="btn btn-primary" id="btn-start-draft">
+            <span data-icon="dice"></span>
+            <span data-i18n="draftStartBtn">شروع درفت / قرعه‌کشی</span>
+          </button>
         </div>
 
-        <div class="card hidden" id="draft-stage-card">
+        <div class="panel hidden" id="draft-stage-card">
           <div id="draft-stage-body"></div>
         </div>
       </section>
 
-      <!-- TAB 2: LEADERBOARD -->
+      <!-- TAB 3: LEADERBOARD -->
       <section id="tab-rank" class="tab-section">
-        <div class="card">
-          <div class="card-title">
-            <span class="card-title-accent" data-i18n="rankTitle">جدول رتبه‌بندی آرنا</span>
-            <span style="font-size:0.76rem;color:var(--muted)" data-i18n="rankSubtitle">برای نمودار و تم کلیک کنید</span>
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title" data-i18n="rankTitle">جدول رتبه‌بندی آرنا</h2>
+            <select id="rank-season-filter" class="compact-select" aria-label="Season Filter"></select>
           </div>
           <div class="segmented segmented-4" id="rank-selector">
             <button type="button" class="active" data-rank="p1v1" data-i18n="rank1v1">بازیکنان 1v1</button>
@@ -226,67 +202,94 @@
         </div>
       </section>
 
-      <!-- TAB 3: ANALYTICS -->
+      <!-- TAB 4: STATS & HISTORY (Combined) -->
       <section id="tab-stats" class="tab-section">
-        <div class="card">
-          <div class="card-title"><span class="card-title-accent" data-i18n="statsOverviewTitle">نمای کلی آرنا</span></div>
-          <div class="stat-grid" id="global-stats"></div>
+        <div class="segmented" id="stats-sub-selector">
+          <button type="button" class="active" data-sub="analytics" data-i18n="statsSubAnalytics">تحلیل‌ها</button>
+          <button type="button" data-sub="history" data-i18n="statsSubHistory">تاریخچه</button>
         </div>
 
-        <div class="analytics-grid">
-          <div class="card">
-            <div class="card-title"><span class="card-title-accent" data-i18n="h2hTitle">آمار رودررو (Head-to-Head)</span></div>
-            <div class="grid-2">
-              <select id="h2h-p1" aria-label="Player 1"></select>
-              <select id="h2h-p2" aria-label="Player 2"></select>
+        <!-- Analytics Sub-View -->
+        <div id="stats-view-analytics">
+          <div class="panel">
+            <div class="panel-header"><h2 class="panel-title" data-i18n="statsOverviewTitle">نمای کلی آرنا</h2></div>
+            <div class="stat-grid" id="global-stats"></div>
+          </div>
+
+          <div class="analytics-grid">
+            <div class="panel">
+              <div class="panel-header"><h2 class="panel-title" data-i18n="h2hTitle">آمار رودررو (Head-to-Head)</h2></div>
+              <div class="grid-2">
+                <select id="h2h-p1" aria-label="Player 1"></select>
+                <select id="h2h-p2" aria-label="Player 2"></select>
+              </div>
+              <div id="h2h-result" class="empty-state" data-i18n="h2hPickTwo">دو بازیکن مختلف انتخاب کنید.</div>
             </div>
-            <div id="h2h-result" class="empty-state" data-i18n="h2hPickTwo">دو بازیکن مختلف انتخاب کنید.</div>
+
+            <div class="panel">
+              <div class="panel-header"><h2 class="panel-title" data-i18n="synergyTitle">بهترین سینرژی‌های ۲ به ۲</h2></div>
+              <div id="synergy-list"></div>
+            </div>
           </div>
 
-          <div class="card">
-            <div class="card-title"><span class="card-title-accent" data-i18n="synergyTitle">بهترین سینرژی‌های ۲ به ۲</span></div>
-            <div id="synergy-list"></div>
+          <div class="panel">
+            <div class="panel-header"><h2 class="panel-title" data-i18n="matchupTitle">ماتریس تقابل مبارزان</h2></div>
+            <div id="matchup-matrix-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><h2 class="panel-title" data-i18n="mapStatsTitle">آمار نقشه‌ها (Battlefields)</h2></div>
+            <div id="map-stats-list"></div>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-title"><span class="card-title-accent" data-i18n="mapStatsTitle">آمار نقشه‌ها (Battlefields)</span></div>
-          <div id="map-stats-list"></div>
+        <!-- History Sub-View -->
+        <div id="stats-view-history" class="hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title" data-i18n="historyTitle">تاریخچه نبردها</h2>
+              <span id="history-count" class="panel-meta"></span>
+            </div>
+            <div class="history-filters">
+              <select id="hist-filter-mode" aria-label="Filter Mode">
+                <option value="" data-i18n="filterAllModes">همه مودها</option>
+                <option value="1v1">1v1</option>
+                <option value="2v2">2v2</option>
+                <option value="ffa3">3P FFA</option>
+                <option value="ffa4">4P FFA</option>
+              </select>
+              <select id="hist-filter-season" aria-label="Filter Season"></select>
+              <select id="hist-filter-player" aria-label="Filter Player"></select>
+              <select id="hist-filter-fighter" aria-label="Filter Fighter"></select>
+              <select id="hist-filter-map" aria-label="Filter Map"></select>
+              <input type="text" id="hist-filter-search" data-i18n-placeholder="filterSearchPlaceholder" placeholder="جستجو در یادداشت‌ها..." style="margin:0;" />
+            </div>
+            <div id="history-list"></div>
+          </div>
         </div>
       </section>
 
-      <!-- TAB 4: HISTORY -->
-      <section id="tab-history" class="tab-section">
-        <div class="card">
-          <div class="card-title">
-            <span class="card-title-accent" data-i18n="historyTitle">تاریخچه نبردها</span>
-            <span id="history-count" style="font-size:0.8rem;color:var(--muted)"></span>
-          </div>
-          <div id="history-list"></div>
-        </div>
-      </section>
-
-      <!-- TAB 5: MANAGE -->
+      <!-- TAB 5: MANAGE (Opened from Header Gear Icon / Sidebar) -->
       <section id="tab-manage" class="tab-section">
         <div class="manage-grid">
-          <div class="card">
-            <div class="card-title"><span class="card-title-accent" data-i18n="addPlayerTitle">افزودن بازیکن و آواتار</span></div>
+          <div class="panel">
+            <div class="panel-header"><h2 class="panel-title" data-i18n="addPlayerTitle">افزودن بازیکن و آواتار</h2></div>
             <label for="new-player-name" data-i18n="playerNameLabel">نام بازیکن</label>
             <input type="text" id="new-player-name" data-i18n-placeholder="playerNamePlaceholder" placeholder="مثلاً: شایان..." />
             <label data-i18n="avatarPickLabel">انتخاب آواتار اختصاصی</label>
             <div class="avatar-picker-grid" id="new-player-avatar-picker"></div>
-            <button type="button" class="btn btn-primary" id="btn-add-player" data-i18n="addPlayerBtn">افزودن بازیکن</button>
+            <button type="button" class="btn btn-primary" id="btn-add-player"><span data-icon="userPlus"></span><span data-i18n="addPlayerBtn">افزودن بازیکن</span></button>
           </div>
 
-          <div class="card">
-            <div class="card-title"><span class="card-title-accent" data-i18n="managePlayersTitle">مدیریت آواتار بازیکنان</span></div>
+          <div class="panel">
+            <div class="panel-header"><h2 class="panel-title" data-i18n="managePlayersTitle">مدیریت بازیکنان</h2></div>
             <div id="manage-players-list"></div>
           </div>
         </div>
 
         <div class="manage-grid">
-          <div class="card">
-            <div class="card-title"><span class="card-title-accent" data-i18n="addFighterTitle">افزودن شخصیت جدید</span></div>
+          <div class="panel">
+            <div class="panel-header"><h2 class="panel-title" data-i18n="addFighterTitle">افزودن شخصیت جدید</h2></div>
             <input type="text" id="new-fighter-name" data-i18n-placeholder="fighterNamePlaceholder" placeholder="نام شخصیت (مثلاً: Daredevil)" />
             <div class="grid-2">
               <input type="text" id="new-fighter-set" data-i18n-placeholder="setPlaceholder" placeholder="نام جعبه / ست" />
@@ -298,48 +301,74 @@
             <button type="button" class="btn btn-secondary" id="btn-add-fighter" data-i18n="addFighterBtn">افزودن شخصیت</button>
           </div>
 
-          <div class="card">
-            <div class="card-title"><span class="card-title-accent" data-i18n="addMapTitle">افزودن نقشه جدید</span></div>
+          <div class="panel">
+            <div class="panel-header"><h2 class="panel-title" data-i18n="addMapTitle">افزودن نقشه جدید</h2></div>
+            <input type="text" id="new-map-name" data-i18n-placeholder="mapNamePlaceholder" placeholder="نام نقشه" />
             <div class="grid-2">
-              <input type="text" id="new-map-name" data-i18n-placeholder="mapNamePlaceholder" placeholder="نام نقشه" />
               <input type="text" id="new-map-set" data-i18n-placeholder="setPlaceholder" placeholder="نام جعبه / ست" />
+              <select id="new-map-maxp" aria-label="Max Players">
+                <option value="4">2-4 Players</option>
+                <option value="2">2 Players Only</option>
+              </select>
             </div>
             <button type="button" class="btn btn-secondary" id="btn-add-map" data-i18n="addMapBtn">افزودن نقشه</button>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-title"><span class="card-title-accent" data-i18n="backupTitle">پشتیبان‌گیری و دیتابیس</span></div>
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title" data-i18n="backupTitle">پشتیبان‌گیری و دیتابیس</h2></div>
           <div class="grid-2" style="margin-bottom:10px;">
-            <button type="button" class="btn btn-secondary" id="btn-export" data-i18n="exportBtn">📤 خروجی JSON</button>
-            <button type="button" class="btn btn-secondary" id="btn-import-trigger" data-i18n="importBtn">📥 بازیابی JSON</button>
+            <button type="button" class="btn btn-secondary" id="btn-export"><span data-icon="upload"></span><span data-i18n="exportBtn">خروجی JSON</span></button>
+            <button type="button" class="btn btn-secondary" id="btn-import-trigger"><span data-icon="download"></span><span data-i18n="importBtn">بازیابی JSON</span></button>
             <input type="file" id="import-file" accept=".json" class="hidden" />
           </div>
+          <div style="margin-bottom:10px;">
+            <button type="button" class="btn btn-secondary" id="btn-merge-trigger"><span data-icon="merge"></span><span data-i18n="mergeBtn">ادغام فایل پشتیبان (Merge)</span></button>
+            <input type="file" id="merge-file" accept=".json" class="hidden" />
+          </div>
           <div class="grid-2">
-            <button type="button" class="btn btn-secondary" id="btn-demo" data-i18n="demoBtn">🎲 بارگذاری دیتای نمونه</button>
-            <button type="button" class="btn btn-danger" id="btn-reset" data-i18n="resetBtn">🗑️ ریست کل دیتابیس</button>
+            <button type="button" class="btn btn-secondary" id="btn-demo"><span data-icon="flask"></span><span data-i18n="demoEnterBtn">ورود به حالت دمو (ایمن)</span></button>
+            <button type="button" class="btn btn-danger" id="btn-reset"><span data-icon="trash"></span><span data-i18n="resetBtn">ریست کل دیتابیس</span></button>
           </div>
         </div>
       </section>
+
+      <footer class="app-footer">
+        <span data-i18n="unofficialDisclaimer">پروژه غیررسمی و هواداری برای بازی رومیزی Unmatched (آنمچد) — بدون وابستگی به Restoration Games یا Mondo Games.</span>
+      </footer>
     </main>
   </div>
 
   <!-- Player / Fighter Detail Modal -->
-  <div class="modal-backdrop" id="detail-modal">
+  <div class="modal-backdrop" id="detail-modal" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <div class="card-title">
-        <span id="modal-title" class="card-title-accent"></span>
+      <div class="panel-header">
+        <span id="modal-title" class="panel-title"></span>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-close-modal" data-i18n="closeBtn">بستن</button>
       </div>
       <div id="modal-body"></div>
     </div>
   </div>
 
-  <!-- Character Theme Gallery Modal -->
-  <div class="modal-backdrop" id="theme-modal">
+  <!-- Fighter / Player Picker Modal -->
+  <div class="modal-backdrop" id="picker-modal" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <div class="card-title">
-        <span class="card-title-accent" data-i18n="themeModalTitle">🎨 انتخاب تم اختصاصی مبارز</span>
+      <div class="panel-header">
+        <span id="picker-modal-title" class="panel-title"></span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-picker-modal" data-i18n="closeBtn">بستن</button>
+      </div>
+      <div class="picker-search-wrap">
+        <input type="text" id="picker-search-inp" placeholder="جستجو..." autocomplete="off" />
+      </div>
+      <div id="picker-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Character Theme Gallery Modal -->
+  <div class="modal-backdrop" id="theme-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="panel-header">
+        <span class="panel-title" data-i18n="themeModalTitle">انتخاب تم اختصاصی مبارز</span>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-close-theme-modal" data-i18n="closeBtn">بستن</button>
       </div>
       <p style="font-size:0.8rem;color:var(--muted);margin:0 0 12px;" data-i18n="themeModalDesc">
@@ -349,34 +378,27 @@
     </div>
   </div>
 
-  <!-- Mobile Bottom Navigation -->
+  <!-- Mobile Bottom Navigation (4 clean tabs) -->
   <nav class="bottom-nav" aria-label="Bottom Navigation">
     <button type="button" class="nav-btn active" data-tab="tab-log">
-      <span class="icon">⚔️</span>
+      <span class="nav-icon" data-icon="swords"></span>
       <span data-i18n="navLogShort">ثبت بازی</span>
     </button>
     <button type="button" class="nav-btn" data-tab="tab-draft">
-      <span class="icon">🎲</span>
+      <span class="nav-icon" data-icon="dice"></span>
       <span data-i18n="navDraftShort">درفت</span>
     </button>
     <button type="button" class="nav-btn" data-tab="tab-rank">
-      <span class="icon">🏆</span>
+      <span class="nav-icon" data-icon="trophy"></span>
       <span data-i18n="navRankShort">رنکینگ</span>
     </button>
     <button type="button" class="nav-btn" data-tab="tab-stats">
-      <span class="icon">📊</span>
+      <span class="nav-icon" data-icon="chart"></span>
       <span data-i18n="navStatsShort">آمار</span>
-    </button>
-    <button type="button" class="nav-btn" data-tab="tab-history">
-      <span class="icon">📜</span>
-      <span data-i18n="navHistoryShort">تاریخچه</span>
-    </button>
-    <button type="button" class="nav-btn" data-tab="tab-manage">
-      <span class="icon">⚙️</span>
-      <span data-i18n="navManageShort">مدیریت</span>
     </button>
   </nav>
 
+  <script src="./js/icons.js"></script>
   <script src="./js/i18n.js"></script>
   <script src="./js/elo.js"></script>
   <script src="./js/seed.js"></script>
@@ -385,6 +407,13 @@
   <script src="./js/draft.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/chart.js"></script>
+  <script src="./js/ui/utils.js"></script>
+  <script src="./js/ui/log-tab.js"></script>
+  <script src="./js/ui/draft-tab.js"></script>
+  <script src="./js/ui/rank-tab.js"></script>
+  <script src="./js/ui/stats-tab.js"></script>
+  <script src="./js/ui/history-tab.js"></script>
+  <script src="./js/ui/manage-tab.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

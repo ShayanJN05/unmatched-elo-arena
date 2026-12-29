@@ -77,5 +77,27 @@ window.EloChart = (function () {
     `;
   }
 
-  return { renderSVG, escapeXml, sanitizeColor };
+
+  function renderSparklineHTML(values, color = '#e8b954') {
+    const safeColor = sanitizeColor(color);
+    if (!values || values.length < 2) {
+      return `<svg class="sparkline-svg" viewBox="0 0 64 20" aria-hidden="true"><line x1="2" y1="10" x2="62" y2="10" stroke="rgba(244,239,230,0.16)" stroke-width="1.5" stroke-dasharray="2,2"/></svg>`;
+    }
+    const recent = values.slice(-8);
+    const min = Math.min(...recent) - 8;
+    const max = Math.max(...recent) + 8;
+    const range = max - min || 1;
+    const w = 64, h = 20, pad = 2;
+    const pts = recent.map((v, i) => {
+      const x = pad + (i / (recent.length - 1)) * (w - pad * 2);
+      const y = h - pad - ((v - min) / range) * (h - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    const last = recent[recent.length - 1];
+    const first = recent[0];
+    const stroke = last > first ? '#22c55e' : (last < first ? '#ef4444' : safeColor);
+    return `<svg class="sparkline-svg" viewBox="0 0 ${w} ${h}" dir="ltr" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+
+  return { renderSVG, renderSparklineHTML, escapeXml, sanitizeColor };
 })();

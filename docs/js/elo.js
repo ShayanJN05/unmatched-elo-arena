@@ -6,6 +6,7 @@
   }
 }(typeof self !== 'undefined' ? self : this, function () {
   const BASE_ELO = 1200;
+  const FIGHTER_WEIGHT = 0.5;
 
   function assertFiniteNumber(val, name) {
     if (typeof val !== 'number' || !Number.isFinite(val)) {
@@ -56,6 +57,38 @@
     };
   }
 
+  /**
+   * Skill-adjusted Fighter Elo for 1v1:
+   * Expected score combines player skill + fighter offset (0.5 * (fighterElo - 1200)).
+   */
+  function calculateFighterAdjusted1v1(playerA, playerB, fighterA, fighterB, winnerTeam, gamesFA = 10, gamesFB = 10) {
+    assertFiniteNumber(playerA, 'playerA');
+    assertFiniteNumber(playerB, 'playerB');
+    assertFiniteNumber(fighterA, 'fighterA');
+    assertFiniteNumber(fighterB, 'fighterB');
+    if (winnerTeam !== 1 && winnerTeam !== 2) {
+      throw new RangeError('winnerTeam must be 1 or 2');
+    }
+
+    const effA = playerA + FIGHTER_WEIGHT * (fighterA - BASE_ELO);
+    const effB = playerB + FIGHTER_WEIGHT * (fighterB - BASE_ELO);
+    const expA = expectedScore(effA, effB);
+    const expB = 1 - expA;
+
+    const scoreA = winnerTeam === 1 ? 1 : 0;
+    const scoreB = winnerTeam === 2 ? 1 : 0;
+
+    const deltaA = Math.round(getKFactor(gamesFA) * (scoreA - expA));
+    const deltaB = Math.round(getKFactor(gamesFB) * (scoreB - expB));
+
+    return {
+      newRatingA: fighterA + deltaA,
+      newRatingB: fighterB + deltaB,
+      deltaA,
+      deltaB
+    };
+  }
+
   function calculate2v2(team1Ratings, team2Ratings, winnerTeam, team1Games = [10, 10], team2Games = [10, 10]) {
     if (!Array.isArray(team1Ratings) || !Array.isArray(team2Ratings) || team1Ratings.length !== 2 || team2Ratings.length !== 2) {
       throw new RangeError('2v2 requires exactly 2 ratings per team');
@@ -91,10 +124,32 @@
     };
   }
 
-  /**
-   * Pairwise Multiplayer Elo for Free-for-All (3P, 4P, etc.).
-   * @param {Array<{rating: number, games: number, placement: number}>} entries
-   */
+  function calculateFighterAdjusted2v2(t1Players, t2Players, t1Fighters, t2Fighters, winnerTeam, t1FGames = [10, 10], t2FGames = [10, 10]) {
+    if (t1Players.length !== 2 || t2Players.length !== 2 || t1Fighters.length !== 2 || t2Fighters.length !== 2) {
+      throw new RangeError('2v2 requires exactly 2 entries per team');
+    }
+    if (winnerTeam !== 1 && winnerTeam !== 2) {
+      throw new RangeError('winnerTeam must be 1 or 2');
+    }
+    const eff1 = ((t1Players[0] + t1Players[1]) / 2) + FIGHTER_WEIGHT * (((t1Fighters[0] + t1Fighters[1]) / 2) - BASE_ELO);
+    const eff2 = ((t2Players[0] + t2Players[1]) / 2) + FIGHTER_WEIGHT * (((t2Fighters[0] + t2Fighters[1]) / 2) - BASE_ELO);
+
+    const exp1 = expectedScore(eff1, eff2);
+    const exp2 = 1 - exp1;
+    const score1 = winnerTeam === 1 ? 1 : 0;
+    const score2 = winnerTeam === 2 ? 1 : 0;
+
+    const deltas1 = t1FGames.map((g) => Math.round(getKFactor(g) * (score1 - exp1)));
+    const deltas2 = t2FGames.map((g) => Math.round(getKFactor(g) * (score2 - exp2)));
+
+    return {
+      team1New: [t1Fighters[0] + deltas1[0], t1Fighters[1] + deltas1[1]],
+      team2New: [t2Fighters[0] + deltas2[0], t2Fighters[1] + deltas2[1]],
+      deltas1,
+      deltas2
+    };
+  }
+
   function calculateFFA(entries) {
     if (!Array.isArray(entries)) {
       throw new TypeError('entries must be an array');
@@ -134,12 +189,45 @@
     return { newRatings, deltas };
   }
 
+  function calculateFighterAdjustedFFA(entries) {
+    if (!Array.isArray(entries) || entries.length < 2) {
+      throw new RangeError('FFA requires at least 2 entries');
+    }
+    const n = entries.length;
+    const effRatings = entries.map((e, idx) => {
+      assertFiniteNumber(e.playerRating, `entries[${idx}].playerRating`);
+      assertFiniteNumber(e.fighterRating, `entries[${idx}].fighterRating`);
+      assertFiniteNumber(e.placement, `entries[${idx}].placement`);
+      return e.playerRating + FIGHTER_WEIGHT * (e.fighterRating - BASE_ELO);
+    });
+
+    const deltas = entries.map((p, i) => {
+      let scoreSum = 0;
+      let expectedSum = 0;
+      for (let j = 0; j < n; j++) {
+        if (i === j) continue;
+        expectedSum += expectedScore(effRatings[i], effRatings[j]);
+        if (p.placement < entries[j].placement) scoreSum += 1;
+        else if (p.placement === entries[j].placement) scoreSum += 0.5;
+      }
+      const k = getKFactor(p.fighterGames ?? 0);
+      return Math.round((k / (n - 1)) * (scoreSum - expectedSum));
+    });
+
+    const newRatings = entries.map((p, i) => p.fighterRating + deltas[i]);
+    return { newRatings, deltas };
+  }
+
   return {
     BASE_ELO,
+    FIGHTER_WEIGHT,
     getKFactor,
     expectedScore,
     calculate1v1,
+    calculateFighterAdjusted1v1,
     calculate2v2,
-    calculateFFA
+    calculateFighterAdjusted2v2,
+    calculateFFA,
+    calculateFighterAdjustedFFA
   };
 }));

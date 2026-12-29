@@ -19,5 +19,8 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Run unit tests (Elo & Draft engines)
+      - name: Install dependencies (for fake-indexeddb)
+        run: npm install --no-audit --no-fund
+
+      - name: Run unit tests (Elo, Draft & IndexedDB)
         run: npm test
