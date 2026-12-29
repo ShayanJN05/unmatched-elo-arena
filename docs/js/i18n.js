@@ -150,7 +150,6 @@ window.UnmatchedI18n = (function () {
       draftSubtitle: 'رندومایزر، ۱ از ۳ و بن و پیک',
       draftFmtQuick: 'تصادفی سریع',
       draftFmtPick3: 'انتخاب ۱ از ۳',
-      draftFmtBanPick: 'بن و پیک',
       draftBalancedLbl: 'تعادل هوشمند بر اساس Fighter Elo',
       draftAntiRepeatLbl: 'حذف مبارزان ۲ بازی اخیر (Anti-Repeat)',
       draftSetsLbl: 'فیلتر جعبه‌ها (Sets) در استخر درفت:',
@@ -254,7 +253,18 @@ window.UnmatchedI18n = (function () {
       passPhoneReadyBtn: 'آماده‌ام — نمایش گزینه‌ها',
       addFirstPlayerCta: 'افزودن بازیکن',
       logFirstMatchCta: 'ثبت اولین نبرد',
-      manageBtnTitle: 'بازیکنان و مدیریت'
+      manageBtnTitle: 'بازیکنان و مدیریت',
+
+      draftFmtBanPick: 'تورنمنتی (استخر محدود)',
+      draftPoolSizeLbl: 'اندازه استخر مبارزان (Limited Pool):',
+      draftPoolOption: '{n} مبارز',
+      draftMapDraftLbl: 'درفت نقشه (قرعه‌کشی ۳ نقشه و حذف ۲ نقشه)',
+      draftStepMapBan: 'نوبت تیم {team}: یک نقشه را حذف (Ban) کنید',
+      draftStepMapBanPlayer: 'نوبت بازیکن {team}: یک نقشه را حذف (Ban) کنید',
+      draftFighterPoolTitle: 'استخر مبارزان ({n} کارت)',
+      draftMapPoolTitle: 'استخر نقشه‌ها (۳ نقشه)',
+      draftMapSelectedTag: 'نقشه نبرد',
+      draftRerollPoolBtn: 'استخر جدید'
     },
     en: {
       brandSub: 'Elo Rankings & Battle Analytics',
@@ -403,7 +413,6 @@ window.UnmatchedI18n = (function () {
       draftSubtitle: 'Quick Random, Pick 1 of 3 & Ban/Pick',
       draftFmtQuick: 'Quick Random',
       draftFmtPick3: 'Pick 1 of 3',
-      draftFmtBanPick: 'Ban & Pick',
       draftBalancedLbl: 'Elo-Balanced Matchmaking',
       draftAntiRepeatLbl: 'Exclude Last 2 Matches (Anti-Repeat)',
       draftSetsLbl: 'Filter Boxes / Sets in Draft Pool:',
@@ -507,7 +516,18 @@ window.UnmatchedI18n = (function () {
       passPhoneReadyBtn: 'Ready — Reveal Choices',
       addFirstPlayerCta: 'Add Player',
       logFirstMatchCta: 'Log First Match',
-      manageBtnTitle: 'Players & Manage'
+      manageBtnTitle: 'Players & Manage',
+
+      draftFmtBanPick: 'Tournament (Limited Pool)',
+      draftPoolSizeLbl: 'Limited Fighter Pool Size:',
+      draftPoolOption: '{n} Fighters',
+      draftMapDraftLbl: 'Map Draft (Draw 3 Maps, Ban 2)',
+      draftStepMapBan: 'Team {team} Turn: BAN a Battlefield',
+      draftStepMapBanPlayer: 'Player {team} Turn: BAN a Battlefield',
+      draftFighterPoolTitle: 'Fighter Pool ({n} Drawn)',
+      draftMapPoolTitle: 'Battlefield Pool (3 Drawn)',
+      draftMapSelectedTag: 'SELECTED',
+      draftRerollPoolBtn: 'New Pool'
     }
   };
 

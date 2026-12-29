@@ -40,6 +40,13 @@
     ]
   };
 
+  const DEFAULT_LIMITED_POOL_SIZES = {
+    '1v1': 6,
+    '2v2': 8,
+    'ffa3': 8,
+    'ffa4': 10
+  };
+
   function isFFA(mode) {
     return mode === 'ffa3' || mode === 'ffa4';
   }
@@ -69,14 +76,25 @@
     });
   }
 
-  function pickSuitableMap(maps, mode, rng = Math.random) {
-    if (!maps || maps.length === 0) return null;
+  function getEligibleMaps(maps, mode) {
+    if (!maps || maps.length === 0) return [];
     const needed = getPlayerCount(mode);
     const eligible = needed > 2
       ? maps.filter((m) => (m.maxPlayers || 4) >= needed)
       : maps;
-    const pool = eligible.length > 0 ? eligible : maps;
+    return eligible.length > 0 ? eligible : maps;
+  }
+
+  function pickSuitableMap(maps, mode, rng = Math.random) {
+    const pool = getEligibleMaps(maps, mode);
+    if (pool.length === 0) return null;
     return shuffle(pool, rng)[0] || null;
+  }
+
+  function pickMapPool(maps, mode, count = 3, rng = Math.random) {
+    const eligible = getEligibleMaps(maps, mode);
+    if (eligible.length === 0) return [];
+    return shuffle(eligible, rng).slice(0, Math.min(count, eligible.length));
   }
 
   function quickRandomize(fighters, maps, { mode = '1v1', balanced = true, maxEloDiff = 60, rng = Math.random } = {}) {
@@ -93,7 +111,6 @@
       let picked = pool.slice(0, needed);
 
       if (balanced && pool.length > needed) {
-        // Pick anchor fighter randomly, then pick the (needed-1) closest in Elo
         const anchor = pool[0];
         const rest = pool.slice(1).sort((a, b) =>
           Math.abs((a.elo || 1200) - (anchor.elo || 1200)) - Math.abs((b.elo || 1200) - (anchor.elo || 1200))
@@ -228,14 +245,44 @@
     };
   }
 
-  function createBanPickSession(fighters, maps, { mode = '1v1', rng = Math.random } = {}) {
-    const steps = DRAFT_PRESETS[mode] || DRAFT_PRESETS['1v1'];
-    const minNeeded = steps.length;
+  /**
+   * Tournament Limited-Pool Ban & Pick (UMLeague-style):
+   * Draws a small random pool of fighters (e.g. 6 for 1v1, 8 for 2v2/FFA3, 10 for FFA4)
+   * plus a pool of 3 suitable battlefields. Players ban/pick fighters, then ban maps
+   * until 1 battlefield remains.
+   */
+  function createBanPickSession(
+    fighters,
+    maps,
+    { mode = '1v1', poolSize = null, includeMapDraft = true, mapPoolSize = 3, rng = Math.random } = {}
+  ) {
+    const baseSteps = [...(DRAFT_PRESETS[mode] || DRAFT_PRESETS['1v1'])];
+    const minNeeded = baseSteps.length;
     if (fighters.length < minNeeded) {
       throw new Error(`NEED_${minNeeded}_FIGHTERS`);
     }
 
-    const chosenMap = pickSuitableMap(maps, mode, rng);
+    const defaultSize = DEFAULT_LIMITED_POOL_SIZES[mode] || 6;
+    const requestedSize = poolSize ? Number(poolSize) : defaultSize;
+    const actualPoolSize = Math.min(fighters.length, Math.max(minNeeded, requestedSize));
+    const drawnFighters = shuffle(fighters, rng).slice(0, actualPoolSize);
+
+    const mapPool = includeMapDraft
+      ? pickMapPool(maps, mode, mapPoolSize, rng)
+      : (maps && maps.length > 0 ? [pickSuitableMap(maps, mode, rng)].filter(Boolean) : []);
+
+    const steps = [...baseSteps];
+    let initialMap = null;
+
+    if (includeMapDraft && mapPool.length >= 3) {
+      steps.push({ action: 'map_ban', team: 1 });
+      steps.push({ action: 'map_ban', team: 2 });
+    } else if (includeMapDraft && mapPool.length === 2) {
+      steps.push({ action: 'map_ban', team: 2 });
+    } else {
+      initialMap = mapPool[0] || null;
+    }
+
     const slotsCount = getPlayerCount(mode);
     const firstPlayerTeam = isFFA(mode)
       ? Math.floor(rng() * slotsCount) + 1
@@ -245,13 +292,16 @@
       mode,
       steps,
       stepIndex: 0,
-      pool: [...fighters],
+      pool: drawnFighters,
+      mapPool,
+      includeMapDraft: Boolean(includeMapDraft && mapPool.length >= 2),
       bannedIds: [],
+      bannedMapIds: [],
       team1Ids: [],
       team2Ids: [],
       picksBySlot: { 1: [], 2: [], 3: [], 4: [] },
       history: [],
-      map: chosenMap,
+      map: initialMap,
       firstPlayerTeam
     };
   }
@@ -265,10 +315,34 @@
     return Object.values(session.picksBySlot).some((arr) => arr.includes(fighterId));
   }
 
-  function applyBanPickStep(session, fighterId) {
-    if (isSessionComplete(session) || isFighterTaken(session, fighterId)) return session;
+  function applyBanPickStep(session, targetId) {
+    if (isSessionComplete(session)) return session;
 
     const step = session.steps[session.stepIndex];
+
+    // Map Ban step
+    if (step.action === 'map_ban') {
+      if (!session.mapPool.some((m) => m.id === targetId)) return session;
+      if (session.bannedMapIds.includes(targetId)) return session;
+
+      const nextBannedMaps = [...session.bannedMapIds, targetId];
+      const remaining = session.mapPool.filter((m) => !nextBannedMaps.includes(m.id));
+      const chosenMap = remaining.length === 1 ? remaining[0] : session.map;
+
+      return {
+        ...session,
+        bannedMapIds: nextBannedMaps,
+        map: chosenMap,
+        history: [...session.history, { ...step, mapId: targetId }],
+        stepIndex: session.stepIndex + 1
+      };
+    }
+
+    // Fighter Ban or Pick step
+    if (!session.pool.some((f) => f.id === targetId) || isFighterTaken(session, targetId)) {
+      return session;
+    }
+
     const nextPicks = {
       1: [...session.picksBySlot[1]],
       2: [...session.picksBySlot[2]],
@@ -282,16 +356,16 @@
       team1Ids: [...session.team1Ids],
       team2Ids: [...session.team2Ids],
       picksBySlot: nextPicks,
-      history: [...session.history, { ...step, fighterId }],
+      history: [...session.history, { ...step, fighterId: targetId }],
       stepIndex: session.stepIndex + 1
     };
 
     if (step.action === 'ban') {
-      next.bannedIds.push(fighterId);
+      next.bannedIds.push(targetId);
     } else if (step.action === 'pick') {
-      next.picksBySlot[step.team].push(fighterId);
-      if (step.team === 1) next.team1Ids.push(fighterId);
-      else if (step.team === 2) next.team2Ids.push(fighterId);
+      next.picksBySlot[step.team].push(targetId);
+      if (step.team === 1) next.team1Ids.push(targetId);
+      else if (step.team === 2) next.team2Ids.push(targetId);
     }
     return next;
   }
@@ -299,6 +373,18 @@
   function undoBanPickStep(session) {
     if (session.stepIndex === 0 || session.history.length === 0) return session;
     const last = session.history[session.history.length - 1];
+
+    if (last.action === 'map_ban') {
+      const nextBannedMaps = session.bannedMapIds.filter((id) => id !== last.mapId);
+      return {
+        ...session,
+        bannedMapIds: nextBannedMaps,
+        map: session.includeMapDraft ? null : session.map,
+        history: session.history.slice(0, -1),
+        stepIndex: session.stepIndex - 1
+      };
+    }
+
     const nextPicks = {
       1: [...session.picksBySlot[1]],
       2: [...session.picksBySlot[2]],
@@ -322,11 +408,14 @@
 
   return {
     DRAFT_PRESETS,
+    DEFAULT_LIMITED_POOL_SIZES,
     isFFA,
     getPlayerCount,
     shuffle,
     filterPool,
+    getEligibleMaps,
     pickSuitableMap,
+    pickMapPool,
     quickRandomize,
     dealPickOfThree,
     createBanPickSession,

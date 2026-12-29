@@ -153,7 +153,7 @@
           <div class="segmented" id="draft-format-selector">
             <button type="button" class="active" data-fmt="quick" data-i18n="draftFmtQuick">تصادفی سریع</button>
             <button type="button" data-fmt="pick3" data-i18n="draftFmtPick3">انتخاب ۱ از ۳</button>
-            <button type="button" data-fmt="banpick" data-i18n="draftFmtBanPick">بن و پیک</button>
+            <button type="button" data-fmt="banpick" data-i18n="draftFmtBanPick">تورنمنتی (استخر محدود)</button>
           </div>
 
           <div class="draft-toggles">
@@ -165,6 +165,16 @@
               <input type="checkbox" id="draft-passphone" checked />
               <span data-i18n="passPhoneToggle">حالت «گوشی را به نفر بعد بده» (مخفی‌سازی نوبت)</span>
             </label>
+            <div class="hidden" id="wrap-draft-tournament-opts">
+              <div class="pool-size-row">
+                <span class="pool-size-lbl" data-i18n="draftPoolSizeLbl">اندازه استخر مبارزان (Limited Pool):</span>
+                <div class="pool-size-pills" id="draft-poolsize-pills"></div>
+              </div>
+              <label class="toggle-check" style="margin-top:8px;">
+                <input type="checkbox" id="draft-mapdraft" checked />
+                <span data-i18n="draftMapDraftLbl">درفت نقشه (قرعه‌کشی ۳ نقشه و حذف ۲ نقشه)</span>
+              </label>
+            </div>
             <label class="toggle-check">
               <input type="checkbox" id="draft-antirepeat" />
               <span data-i18n="draftAntiRepeatLbl">حذف مبارزان ۲ بازی اخیر (Anti-Repeat)</span>

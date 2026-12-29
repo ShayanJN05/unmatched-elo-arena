@@ -1,6 +1,13 @@
 window.DraftTab = (function () {
   const { esc, t, icon, isFFAMode, getFFACount, toast } = ArenaUtils;
 
+  const POOL_SIZE_OPTIONS = {
+    '1v1': [4, 6],
+    '2v2': [6, 8],
+    'ffa3': [6, 8],
+    'ffa4': [8, 10]
+  };
+
   function getUniqueSets(state) {
     return [...new Set(state.fighters.map((f) => f.setName))];
   }
@@ -32,6 +39,27 @@ window.DraftTab = (function () {
         <div class="draft-fcard-sub">Elo ${esc(fighter.elo)} • ${esc(fighter.role)}</div>
       </button>
     `;
+  }
+
+  function renderPoolSizePills(state) {
+    const wrap = document.getElementById('draft-poolsize-pills');
+    if (!wrap) return;
+    const opts = POOL_SIZE_OPTIONS[state.draft.mode] || [4, 6];
+    if (!opts.includes(state.draft.poolSize)) {
+      state.draft.poolSize = opts[opts.length - 1];
+    }
+    wrap.innerHTML = opts.map((n) => `
+      <button type="button" class="set-chip ${state.draft.poolSize === n ? 'active' : ''}" data-psize="${n}">
+        ${esc(t('draftPoolOption', { n }))}
+      </button>
+    `).join('');
+
+    wrap.querySelectorAll('[data-psize]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.draft.poolSize = Number(btn.dataset.psize);
+        renderPoolSizePills(state);
+      });
+    });
   }
 
   function renderSetup(state) {
@@ -69,7 +97,9 @@ window.DraftTab = (function () {
     const pool = getFilteredDraftPool(state);
     document.getElementById('draft-pool-count').textContent = t('draftPoolCount', { n: pool.length });
     document.getElementById('wrap-draft-balanced').classList.toggle('hidden', state.draft.format !== 'quick');
-    document.getElementById('wrap-draft-passphone').classList.toggle('hidden', state.draft.format === 'quick');
+    document.getElementById('wrap-draft-passphone').classList.toggle('hidden', state.draft.format !== 'pick3');
+    document.getElementById('wrap-draft-tournament-opts').classList.toggle('hidden', state.draft.format !== 'banpick');
+    renderPoolSizePills(state);
   }
 
   function startDraft(state, deps) {
@@ -77,13 +107,14 @@ window.DraftTab = (function () {
     const mode = state.draft.mode;
     const fmt = state.draft.format;
     const passPhone = document.getElementById('draft-passphone')?.checked ?? true;
+    const includeMapDraft = document.getElementById('draft-mapdraft')?.checked ?? true;
 
     state.draft.quickResult = null;
     state.draft.pick3Deal = null;
     state.draft.banPickSession = null;
     state.draft.passPhone = passPhone;
     state.draft.pick3Turn = 0;
-    state.draft.handoffLocked = passPhone && fmt !== 'quick';
+    state.draft.handoffLocked = passPhone && fmt === 'pick3';
 
     try {
       if (fmt === 'quick') {
@@ -92,7 +123,11 @@ window.DraftTab = (function () {
       } else if (fmt === 'pick3') {
         state.draft.pick3Deal = UnmatchedDraft.dealPickOfThree(pool, state.maps, { mode });
       } else if (fmt === 'banpick') {
-        state.draft.banPickSession = UnmatchedDraft.createBanPickSession(pool, state.maps, { mode });
+        state.draft.banPickSession = UnmatchedDraft.createBanPickSession(pool, state.maps, {
+          mode,
+          poolSize: state.draft.poolSize,
+          includeMapDraft
+        });
       }
       renderStage(state, deps);
       document.getElementById('draft-stage-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -183,7 +218,7 @@ window.DraftTab = (function () {
       return;
     }
 
-    // 2. PICK 1 OF 3 (with Pass-the-Phone privacy mode!)
+    // 2. PICK 1 OF 3 (with Pass-the-Phone privacy mode)
     if (pick3Deal) {
       const d = pick3Deal;
       const ffa = isFFAMode(d.mode);
@@ -225,7 +260,6 @@ window.DraftTab = (function () {
         return;
       }
 
-      // Full summary or non-pass-phone view
       body.innerHTML = `
         <div class="draft-meta-bar">
           <span>${icon('map', 'icon-xs')} <strong>${esc(d.map ? d.map.name : t('unknownMap'))}</strong></span>
@@ -281,41 +315,68 @@ window.DraftTab = (function () {
       return;
     }
 
-    // 3. BAN & PICK (with optional Pass-the-Phone big turn handoff!)
+    // 3. TOURNAMENT LIMITED POOL BAN & PICK (UMLeague Style — Open Board + 3-Map Draft)
     if (banPickSession) {
       const s = banPickSession;
       const ffa = isFFAMode(s.mode);
       const done = UnmatchedDraft.isSessionComplete(s);
+      const curStep = !done ? s.steps[s.stepIndex] : null;
+      const isMapPhase = curStep && curStep.action === 'map_ban';
       const firstLbl = ffa ? t('ffaPlayerSlot', { n: s.firstPlayerTeam }) : (s.firstPlayerTeam === 1 ? t('firstTeam1') : t('firstTeam2'));
 
-      if (!done && state.draft.passPhone && state.draft.handoffLocked) {
-        const cur = s.steps[s.stepIndex];
-        const target = ffa ? t('ffaPlayerSlot', { n: cur.team }) : (cur.team === 1 ? t('team1Label') : t('team2Label'));
-        renderPassPhoneInterstitial(body, target, () => {
-          state.draft.handoffLocked = false;
-          renderStage(state, deps);
-        });
-        return;
+      let bannerText = t('draftComplete');
+      let phaseKind = 'done';
+      if (curStep) {
+        phaseKind = curStep.action;
+        if (curStep.action === 'map_ban') {
+          bannerText = ffa
+            ? t('draftStepMapBanPlayer', { team: curStep.team })
+            : t('draftStepMapBan', { team: curStep.team });
+        } else if (curStep.action === 'ban') {
+          bannerText = ffa
+            ? t('draftStepBanPlayer', { team: curStep.team })
+            : t('draftStepBan', { team: curStep.team });
+        } else {
+          bannerText = ffa
+            ? t('draftStepPickPlayer', { team: curStep.team })
+            : t('draftStepPick', { team: curStep.team });
+        }
       }
 
-      let bannerText = t('draftComplete');
-      if (!done) {
-        const cur = s.steps[s.stepIndex];
-        bannerText = ffa
-          ? (cur.action === 'ban' ? t('draftStepBanPlayer', { team: cur.team }) : t('draftStepPickPlayer', { team: cur.team }))
-          : (cur.action === 'ban' ? t('draftStepBan', { team: cur.team }) : t('draftStepPick', { team: cur.team }));
-      }
+      const fById = new Map(s.pool.map((f) => [f.id, f.name]));
+      const slotCount = ffa ? getFFACount(s.mode) : 2;
+      const summaryItems = Array.from({ length: slotCount }, (_, idx) => {
+        const slotNum = idx + 1;
+        const lbl = ffa ? t('draftPickedPlayerTag', { team: slotNum }) : (slotNum === 1 ? t('team1Label') : t('team2Label'));
+        const names = (s.picksBySlot[slotNum] || []).map((id) => fById.get(id) || '?').join(' + ') || '—';
+        return `<div class="tourn-slot-pill t${slotNum}"><span class="tourn-slot-lbl">${esc(lbl)}</span><strong>${esc(names)}</strong></div>`;
+      }).join('');
 
       body.innerHTML = `
-        <div class="draft-banner">
-          <span>${esc(bannerText)} (${Math.min(s.stepIndex + (done ? 0 : 1), s.steps.length)}/${s.steps.length})</span>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-draft-undo" ${s.stepIndex === 0 ? 'disabled' : ''}>${icon('undo', 'icon-xs')}<span>${esc(t('draftUndoBtn'))}</span></button>
+        <div class="draft-banner phase-${esc(phaseKind)}">
+          <span class="inline-meta">
+            ${icon(done ? 'check' : (phaseKind === 'pick' ? 'swords' : 'ban'), 'icon-sm')}
+            <span>${esc(bannerText)} (${Math.min(s.stepIndex + (done ? 0 : 1), s.steps.length)}/${s.steps.length})</span>
+          </span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-draft-undo" ${s.stepIndex === 0 ? 'disabled' : ''}>${icon('undo', 'icon-xs')}<span>${esc(t('draftUndoBtn'))}</span></button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-draft-reroll-top">${icon('rematch', 'icon-xs')}<span>${esc(t('draftRerollPoolBtn'))}</span></button>
+          </div>
         </div>
+
+        <div class="tourn-summary-strip">${summaryItems}</div>
+
         <div class="draft-meta-bar">
-          <span>${icon('map', 'icon-xs')} <strong>${esc(s.map ? s.map.name : t('unknownMap'))}</strong></span>
+          <span>${icon('map', 'icon-xs')} <strong>${esc(s.map ? s.map.name : '—')}</strong></span>
           <span>${icon('coin', 'icon-xs')} ${esc(t('draftCoinFlip'))} <strong>${esc(firstLbl)}</strong></span>
         </div>
-        <div class="draft-fighter-grid">
+
+        <div class="tourn-section-head ${!done && !isMapPhase ? 'active-phase' : ''}">
+          ${icon('swords', 'icon-xs')}
+          <span>${esc(t('draftFighterPoolTitle', { n: s.pool.length }))}</span>
+        </div>
+
+        <div class="draft-fighter-grid ${isMapPhase ? 'phase-muted' : ''}">
           ${s.pool.map((f) => {
             const isBan = s.bannedIds.includes(f.id);
             let pickedBy = 0;
@@ -335,13 +396,44 @@ window.DraftTab = (function () {
             return renderFighterCardHTML(f, {
               extraClass: cls,
               tagHTML: tag,
-              disabled: done || isBan || pickedBy > 0,
+              disabled: done || isMapPhase || isBan || pickedBy > 0,
               dataAttrs: `data-bp-fid="${esc(f.id)}"`
             });
           }).join('')}
         </div>
+
+        ${s.mapPool && s.mapPool.length > 0 ? `
+          <div class="tourn-section-head ${isMapPhase ? 'active-phase' : ''}">
+            ${icon('map', 'icon-xs')}
+            <span>${esc(t('draftMapPoolTitle'))}</span>
+          </div>
+          <div class="tourn-map-grid ${!done && !isMapPhase ? 'phase-muted' : ''}">
+            ${s.mapPool.map((m) => {
+              const isMapBan = s.bannedMapIds.includes(m.id);
+              const isSelected = s.map && s.map.id === m.id;
+              let cls = '';
+              let tag = '';
+              if (isMapBan) {
+                cls = 'banned';
+                tag = `<span class="draft-tag ban">${esc(t('draftBannedTag'))}</span>`;
+              } else if (isSelected) {
+                cls = 'selected-map';
+                tag = `<span class="draft-tag map-win">${esc(t('draftMapSelectedTag'))}</span>`;
+              }
+              return `
+                <button type="button" class="tourn-map-card ${cls}" ${(!isMapPhase || isMapBan) ? 'disabled' : ''} data-bp-mid="${esc(m.id)}">
+                  ${tag}
+                  <span class="tourn-map-icon">${icon('map')}</span>
+                  <span class="tourn-map-name">${esc(m.name)}</span>
+                  <span class="tourn-map-set">${esc(m.setName)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+
         ${done ? `
-          <div class="grid-2">
+          <div class="grid-2" style="margin-top:14px;">
             <button type="button" class="btn btn-secondary" id="btn-draft-reroll">${icon('rematch')}<span>${esc(t('draftRerollBtn'))}</span></button>
             <button type="button" class="btn btn-primary" id="btn-draft-handoff">${icon('swords')}<span>${esc(t('draftSendBtn'))}</span></button>
           </div>
@@ -350,21 +442,24 @@ window.DraftTab = (function () {
 
       document.getElementById('btn-draft-undo').addEventListener('click', () => {
         state.draft.banPickSession = UnmatchedDraft.undoBanPickStep(state.draft.banPickSession);
-        state.draft.handoffLocked = false;
         renderStage(state, deps);
       });
+      document.getElementById('btn-draft-reroll-top').addEventListener('click', () => startDraft(state, deps));
+
       body.querySelectorAll('[data-bp-fid]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const prevTeam = s.steps[s.stepIndex]?.team;
-          const nextSess = UnmatchedDraft.applyBanPickStep(state.draft.banPickSession, btn.dataset.bpFid);
-          state.draft.banPickSession = nextSess;
-          if (!UnmatchedDraft.isSessionComplete(nextSess) && state.draft.passPhone) {
-            const nextTeam = nextSess.steps[nextSess.stepIndex]?.team;
-            if (nextTeam !== prevTeam) state.draft.handoffLocked = true;
-          }
+          state.draft.banPickSession = UnmatchedDraft.applyBanPickStep(state.draft.banPickSession, btn.dataset.bpFid);
           renderStage(state, deps);
         });
       });
+
+      body.querySelectorAll('[data-bp-mid]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.draft.banPickSession = UnmatchedDraft.applyBanPickStep(state.draft.banPickSession, btn.dataset.bpMid);
+          renderStage(state, deps);
+        });
+      });
+
       if (done) {
         document.getElementById('btn-draft-reroll').addEventListener('click', () => startDraft(state, deps));
         document.getElementById('btn-draft-handoff').addEventListener('click', () => {
@@ -389,6 +484,7 @@ window.DraftTab = (function () {
         state.draft.quickResult = null;
         state.draft.pick3Deal = null;
         state.draft.banPickSession = null;
+        renderSetup(state);
         renderStage(state, deps);
       });
     });
