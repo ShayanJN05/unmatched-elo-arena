@@ -1,5 +1,5 @@
 window.DraftTab = (function () {
-  const { esc, t, icon, isFFAMode, getFFACount, toast } = ArenaUtils;
+  const { esc, t, icon, isFFAMode, getFFACount, toast, haptic } = ArenaUtils;
 
   const POOL_SIZE_OPTIONS = {
     '1v1': [4, 6],
@@ -448,6 +448,8 @@ window.DraftTab = (function () {
 
       body.querySelectorAll('[data-bp-fid]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          const step = state.draft.banPickSession.steps[state.draft.banPickSession.stepIndex];
+          if (step) haptic(step.action === 'ban' ? 'ban' : 'pick');
           state.draft.banPickSession = UnmatchedDraft.applyBanPickStep(state.draft.banPickSession, btn.dataset.bpFid);
           renderStage(state, deps);
         });
@@ -455,6 +457,7 @@ window.DraftTab = (function () {
 
       body.querySelectorAll('[data-bp-mid]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          haptic('ban');
           state.draft.banPickSession = UnmatchedDraft.applyBanPickStep(state.draft.banPickSession, btn.dataset.bpMid);
           renderStage(state, deps);
         });

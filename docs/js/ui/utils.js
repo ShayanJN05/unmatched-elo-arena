@@ -112,6 +112,42 @@ window.ArenaUtils = (function () {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function haptic(type = 'tap') {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
+      const patterns = {
+        tap: 12,
+        pick: 14,
+        winner: 20,
+        ban: [30, 35, 30],
+        success: [15, 45, 25]
+      };
+      const pattern = patterns[type] ?? patterns.tap;
+
+      const capHaptics = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+      if (capHaptics) {
+        if (type === 'ban' && typeof capHaptics.notification === 'function') {
+          capHaptics.notification({ type: 'WARNING' }).catch(() => {});
+          return;
+        }
+        if (type === 'success' && typeof capHaptics.notification === 'function') {
+          capHaptics.notification({ type: 'SUCCESS' }).catch(() => {});
+          return;
+        }
+        if (typeof capHaptics.impact === 'function') {
+          capHaptics.impact({ style: type === 'winner' ? 'MEDIUM' : 'LIGHT' }).catch(() => {});
+          return;
+        }
+      }
+
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern);
+      }
+    } catch (_) {}
+  }
+
   return {
     esc,
     t,
@@ -123,6 +159,7 @@ window.ArenaUtils = (function () {
     fillSelect,
     getRecentFighterIds,
     renderEmptyState,
+    haptic,
     exportJsonFile
   };
 })();

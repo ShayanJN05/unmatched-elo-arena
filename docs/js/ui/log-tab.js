@@ -1,5 +1,5 @@
 window.LogTab = (function () {
-  const { esc, t, icon, isFFAMode, getFFACount, toast, getRecentFighterIds, renderEmptyState } = ArenaUtils;
+  const { esc, t, icon, isFFAMode, getFFACount, toast, haptic, getRecentFighterIds, renderEmptyState } = ArenaUtils;
   let isSaving = false;
 
   function ensureSelections(state) {
@@ -335,7 +335,9 @@ window.LogTab = (function () {
           const [idxStr, plStr] = btn.dataset.ffaPlace.split(':');
           const idx = Number(idxStr);
           const pl = Number(plStr);
-          state.log.ffa[idx].placement = state.log.ffa[idx].placement === pl ? null : pl;
+          const nextPlace = state.log.ffa[idx].placement === pl ? null : pl;
+          state.log.ffa[idx].placement = nextPlace;
+          if (nextPlace === 1) haptic('winner');
           renderShowdown(state, { goToAddPlayer });
         });
       });
@@ -419,7 +421,9 @@ window.LogTab = (function () {
     stage.querySelectorAll('[data-select-winner]').forEach((card) => {
       const pickWinner = () => {
         const team = Number(card.dataset.selectWinner);
-        state.winnerTeam = state.winnerTeam === team ? null : team;
+        const nextWinner = state.winnerTeam === team ? null : team;
+        state.winnerTeam = nextWinner;
+        if (nextWinner) haptic('winner');
         renderShowdown(state, { goToAddPlayer });
       };
       card.addEventListener('click', pickWinner);
@@ -660,6 +664,7 @@ window.LogTab = (function () {
           }).join(' | ');
           state.lastSavedMatch = { matchId: res.match.id, summary };
           renderShowdown(state, { goToAddPlayer });
+          haptic('success');
           toast(t('toastSaved', { summary }));
         }
       } catch (err) {
