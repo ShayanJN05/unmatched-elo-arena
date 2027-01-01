@@ -24,6 +24,7 @@ window.MatchTimer = (function () {
           avatarIds: p ? [p.avatarId] : [],
           theme: th,
           fighterId: slot.fighterId,
+          fighterIds: [slot.fighterId],
           totalMs: 0,
           eliminated: false
         };
@@ -57,6 +58,7 @@ window.MatchTimer = (function () {
           : [p1?.avatarId].filter(Boolean),
         theme: th,
         fighterId: l[`t${teamNum}f1`],
+        fighterIds: is2v2 ? [l[`t${teamNum}f1`], l[`t${teamNum}f2`]] : [l[`t${teamNum}f1`]],
         totalMs: 0,
         eliminated: false
       };
@@ -226,14 +228,17 @@ window.MatchTimer = (function () {
       s.warn5Fired = s.timeLimitMs <= 5 * 60 * 1000;
       s.warn1Fired = s.timeLimitMs <= 60 * 1000;
       s.timeUpFired = false;
-      s.phase = 'running';
-      s.paused = false;
-      s.lastTickAt = performance.now();
-
-      wakeLock.setActive(true);
       haptic('tap');
-      renderRunningScreen();
-      startInterval();
+      // the clock starts only after the intro
+      FightIntro.play(s.sides, () => {
+        if (session !== s) return;
+        s.phase = 'running';
+        s.paused = false;
+        s.lastTickAt = performance.now();
+        wakeLock.setActive(true);
+        renderRunningScreen();
+        startInterval();
+      });
     });
   }
 

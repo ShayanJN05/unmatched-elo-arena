@@ -2020,3 +2020,20 @@ body.timer-open {
 .picker-fcard-icon:has(.fighter-art), .draft-fcard-icon:has(.fighter-art) { width: 64px; height: 64px; margin-inline: auto; }
 .draft-fcard-icon .fighter-art { width: 64px; height: 64px; }
 .timer-active-emblem:has(.fighter-art) { width: 72px; height: 72px; }
+
+/* Fight intro */
+.fight-intro { position: fixed; inset: 0; z-index: 10000; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 24px 12px; padding: 16px; background: #0d0b12; color: #fff; text-align: center; overflow: hidden; cursor: pointer; }
+.fi-card { min-width: 0; padding: 14px 8px; border-radius: 18px; border: 2px solid var(--c); box-shadow: 0 0 24px var(--c); animation: fi-in-start .5s cubic-bezier(.2,.8,.2,1) both; }
+.fi-card:nth-child(even) { animation-name: fi-in-end; }
+.fi-arts { display: flex; justify-content: center; gap: 4px; }
+.fi-arts .fighter-art, .fi-arts svg { width: 100%; max-width: 130px; min-width: 0; aspect-ratio: 1; }
+.fi-fighter { margin-top: 8px; font-weight: 900; }
+.fi-player { font-size: .8rem; opacity: .75; }
+.fi-vs { position: absolute; top: 50%; left: 50%; font-size: 3rem; font-weight: 900; color: #e8b954; text-shadow: 0 0 18px #000, 0 0 8px #000; animation: fi-vs .35s .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes fi-in-start { from { transform: translate(-120vw, 0); opacity: 0; } }
+@keyframes fi-in-end { from { transform: translate(120vw, 0); opacity: 0; } }
+@keyframes fi-vs { from { transform: translate(-50%, -50%) scale(3); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+.fi-vs { transform: translate(-50%, -50%); }
+@media (prefers-reduced-motion: reduce) { .fi-card, .fi-vs { animation: none; } }
+[dir="rtl"] .fi-card { animation-name: fi-in-end; }
+[dir="rtl"] .fi-card:nth-child(even) { animation-name: fi-in-start; }
