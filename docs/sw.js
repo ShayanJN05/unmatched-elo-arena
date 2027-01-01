@@ -1,4 +1,4 @@
-const CACHE_NAME = 'unmatched-elo-v4.4.0-202701010222';
+const CACHE_NAME = 'unmatched-elo-v4.4.0-202701010229';
 const ASSETS = [
   './',
   './index.html',
