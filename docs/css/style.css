@@ -2022,18 +2022,52 @@ body.timer-open {
 .timer-active-emblem:has(.fighter-art) { width: 72px; height: 72px; }
 
 /* Fight intro */
-.fight-intro { position: fixed; inset: 0; z-index: 10000; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 24px 12px; padding: 16px; background: #0d0b12; color: #fff; text-align: center; overflow: hidden; cursor: pointer; }
-.fi-card { min-width: 0; padding: 14px 8px; border-radius: 18px; border: 2px solid var(--c); box-shadow: 0 0 24px var(--c); animation: fi-in-start .5s cubic-bezier(.2,.8,.2,1) both; }
-.fi-card:nth-child(even) { animation-name: fi-in-end; }
-.fi-arts { display: flex; justify-content: center; gap: 4px; }
-.fi-arts .fighter-art, .fi-arts svg { width: 100%; max-width: 130px; min-width: 0; aspect-ratio: 1; }
-.fi-fighter { margin-top: 8px; font-weight: 900; }
-.fi-player { font-size: .8rem; opacity: .75; }
-.fi-vs { position: absolute; top: 50%; left: 50%; font-size: 3rem; font-weight: 900; color: #e8b954; text-shadow: 0 0 18px #000, 0 0 8px #000; animation: fi-vs .35s .5s cubic-bezier(.2,1.6,.4,1) both; }
-@keyframes fi-in-start { from { transform: translate(-120vw, 0); opacity: 0; } }
-@keyframes fi-in-end { from { transform: translate(120vw, 0); opacity: 0; } }
-@keyframes fi-vs { from { transform: translate(-50%, -50%) scale(3); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
-.fi-vs { transform: translate(-50%, -50%); }
-@media (prefers-reduced-motion: reduce) { .fi-card, .fi-vs { animation: none; } }
-[dir="rtl"] .fi-card { animation-name: fi-in-end; }
-[dir="rtl"] .fi-card:nth-child(even) { animation-name: fi-in-start; }
+.fight-intro { position: fixed; inset: 0; z-index: 10000; overflow: hidden; background: #050408; color: #fff; text-align: center; cursor: pointer; animation: fi-out .4s 3.9s ease-in forwards; }
+.fi-stage { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr 1fr; animation: fi-shake .5s 1.5s linear; }
+.fi-panel { position: relative; overflow: hidden; min-height: 0; animation: fi-left .6s .15s cubic-bezier(.15,.9,.2,1.1) both; }
+.fi-panel.fi-1 { animation-name: fi-right; }
+.fi-panel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 40%, rgba(0,0,0,.85)), linear-gradient(120deg, var(--c), transparent 45%); box-shadow: inset 0 0 60px var(--c); }
+.fi-arts { position: absolute; inset: 0; display: flex; }
+.fi-art { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; animation: fi-zoom 4.3s ease-out both; }
+.fi-art .fighter-art { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; border-radius: 0; }
+.fi-art svg { width: 45%; height: 45%; color: var(--a); }
+.fi-name { position: absolute; z-index: 1; inset-inline: 12px; bottom: 16px; animation: fi-rise .5s .8s cubic-bezier(.2,1.4,.4,1) both; }
+.fi-name strong { display: block; font-size: clamp(1.4rem, 7vw, 2.6rem); font-weight: 900; text-shadow: 0 0 16px var(--c), 0 3px 4px #000; }
+.fi-name span { display: inline-block; margin-top: 4px; padding: 2px 14px; border-radius: 99px; background: var(--c); font-weight: 800; text-shadow: 0 1px 3px #000; }
+.fight-intro.is-ffa .fi-stage { grid-template-columns: 1fr 1fr; }
+.fight-intro.is-ffa .fi-panel.fi-2 { animation-name: fi-left; }
+.fight-intro.is-ffa .fi-panel.fi-3 { animation-name: fi-right; }
+.fight-intro.is-ffa .fi-name strong { font-size: 1.1rem; }
+.fi-slash, .fi-vs, .fi-ring, .fi-sparks, .fi-go { position: absolute; top: 50%; left: 50%; pointer-events: none; }
+.fi-slash { width: 160vmax; height: 10px; background: linear-gradient(90deg, transparent, #fff, #ffd76a, #fff, transparent); box-shadow: 0 0 30px 8px #ffb52e; animation: fi-slash .45s 1.15s ease-out both; }
+.fi-vs { font: italic 900 clamp(5rem, 28vw, 9rem)/1 sans-serif; color: #ffd76a; -webkit-text-stroke: 3px #1a0d00; text-shadow: 0 0 35px #ff7a18, 0 8px 0 #7a2d00; animation: fi-slam .5s 1.35s cubic-bezier(.2,1.5,.4,1) both, fi-pulse .7s 1.9s ease-in-out infinite alternate; }
+.fi-ring { width: 120px; height: 120px; border: 6px solid #ffd76a; border-radius: 50%; animation: fi-ring .8s 1.5s ease-out both; }
+.fi-sparks i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #ffd76a; box-shadow: 0 0 10px 3px #ff7a18; animation: fi-spark 1s 1.5s cubic-bezier(.1,.7,.3,1) both; }
+.fi-flash { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: fi-flash .45s 1.5s ease-out both; }
+.fi-go { width: 100%; font-size: clamp(4rem, 24vw, 8rem); font-weight: 900; color: #fff; text-shadow: 0 0 20px #ff2d4a, 0 0 60px #ff2d4a, 0 6px 0 #7a0016; animation: fi-go .9s 3s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes fi-left { from { transform: translateX(-110%) skewX(-12deg); } }
+@keyframes fi-right { from { transform: translateX(110%) skewX(12deg); } }
+@keyframes fi-zoom { from { transform: scale(1.25); } to { transform: scale(1); } }
+@keyframes fi-rise { from { transform: translateY(50px); opacity: 0; } }
+@keyframes fi-shake { 10%,50%,90% { transform: translate(-12px, 6px); } 30%,70% { transform: translate(12px, -6px); } }
+@keyframes fi-slash { 0% { transform: translate(-50%,-50%) rotate(-12deg) scaleX(0); } 60% { opacity: 1; } 100% { transform: translate(-50%,-50%) rotate(-12deg) scaleX(1); opacity: 0; } }
+@keyframes fi-slam { 0% { transform: translate(-50%,-50%) scale(6) rotate(-25deg); opacity: 0; } 100% { transform: translate(-50%,-50%) scale(1) rotate(0); opacity: 1; } }
+@keyframes fi-pulse { from { transform: translate(-50%,-50%) scale(1); } to { transform: translate(-50%,-50%) scale(1.1); } }
+@keyframes fi-ring { 0% { transform: translate(-50%,-50%) scale(0); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(7); opacity: 0; } }
+@keyframes fi-spark { 0% { transform: translate(0,0) scale(1.6); opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; } }
+@keyframes fi-flash { 0% { opacity: 0; } 15% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes fi-go { 0% { transform: translate(-50%,-50%) scale(0); opacity: 0; } 100% { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
+@keyframes fi-out { to { opacity: 0; transform: scale(1.15); } }
+/* VS leaves before the final word */
+.fi-vs { animation: fi-slam .5s 1.35s cubic-bezier(.2,1.5,.4,1) both, fi-pulse .7s 1.9s ease-in-out infinite alternate, fi-gone .2s 2.9s forwards; }
+@keyframes fi-gone { to { opacity: 0; } }
+/* before their start time the effects stay invisible */
+.fi-slash, .fi-ring, .fi-sparks i { opacity: 0; animation-fill-mode: forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .fight-intro, .fight-intro * { animation: none !important; }
+  .fi-vs { transform: translate(-50%,-50%); }
+  .fi-slash, .fi-ring, .fi-sparks, .fi-flash, .fi-go { display: none; }
+}
+/* top row keeps its names at the top, clear of VS */
+.fight-intro:not(.is-ffa) .fi-0 .fi-name, .fight-intro.is-ffa :is(.fi-0, .fi-1) .fi-name { top: 16px; bottom: auto; }
+.fight-intro:not(.is-ffa) .fi-0::after, .fight-intro.is-ffa :is(.fi-0, .fi-1)::after { background: linear-gradient(rgba(0,0,0,.8), transparent 40%), linear-gradient(120deg, var(--c), transparent 45%); }
