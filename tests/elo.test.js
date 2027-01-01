@@ -72,5 +72,19 @@ const equalPlayerWin = Elo.calculateFighterAdjusted1v1(1200, 1200, 1200, 1200, 1
 assert.ok(strongPlayerWin.deltaA < equalPlayerWin.deltaA, 'Strong player beating weak player should inflate fighter Elo less');
 assert.ok(strongPlayerWin.deltaA > 0);
 
-console.log('✅ All Elo (1v1, 2v2, FFA, Skill-Adjusted Fighter, boundaries & validation) tests passed!');
+
+// 10. Fighter-Adjusted Player Elo: winning with a weaker fighter grants MORE player Elo than with a stronger fighter
+const winWithWeakFighter = Elo.calculatePlayerAdjusted1v1(1200, 1200, 1000, 1400, 1, 15, 15);
+const winWithStrongFighter = Elo.calculatePlayerAdjusted1v1(1200, 1200, 1400, 1000, 1, 15, 15);
+assert.ok(winWithWeakFighter.deltaA > winWithStrongFighter.deltaA, 'Winning with weaker fighter should grant more player Elo');
+assert.ok(winWithWeakFighter.expectedA < 50 && winWithStrongFighter.expectedA > 50);
+
+const ffaAdj = Elo.calculatePlayerAdjustedFFA([
+  { playerRating: 1200, fighterRating: 1000, playerGames: 15, placement: 1 },
+  { playerRating: 1200, fighterRating: 1400, playerGames: 15, placement: 2 },
+  { playerRating: 1200, fighterRating: 1200, playerGames: 15, placement: 3 }
+]);
+assert.ok(ffaAdj.deltas[0] > 14, 'Underdog fighter winning FFA should earn bonus player Elo');
+
+console.log('✅ All Elo (1v1, 2v2, FFA, Fighter-Adjusted Player & Fighter, boundaries & validation) tests passed!');
 

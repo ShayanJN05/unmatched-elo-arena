@@ -1,5 +1,5 @@
 window.HistoryTab = (function () {
-  const { esc, t, icon, isFFAMode, toast, renderEmptyState } = ArenaUtils;
+  const { esc, t, icon, isFFAMode, toast, formatDuration, renderEmptyState } = ArenaUtils;
 
   function populateFilters(state) {
     const setOpts = (id, allLbl, items, labelFn) => {
@@ -125,6 +125,13 @@ window.HistoryTab = (function () {
             <span>${esc(dateStr)}</span>
           </div>
           ${rowsHTML}
+          ${match.timing ? `
+            <div class="match-timing-row">
+              <span class="inline-meta">${icon('timer', 'icon-xs')} <strong>${esc(t('timerHistoryTotal', { t: formatDuration(match.timing.totalMs) }))}</strong></span>
+              ${match.timing.timedOut ? `<span class="prov-badge" style="color:#fca5a5;border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.12);">${esc(t('timerHistoryTimeUp'))}</span>` : ''}
+              <span class="match-timing-sides">${(match.timing.sides || []).map((sd) => `${esc(sd.label)}: ${formatDuration(sd.totalMs)}`).join(' • ')}</span>
+            </div>
+          ` : ''}
           ${match.notes ? `<div class="match-note-row">${icon('note', 'icon-xs')} <span>${esc(match.notes)}</span></div>` : ''}
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
             <button type="button" class="btn btn-secondary btn-sm btn-edit-match" data-id="${esc(match.id)}">${icon('edit', 'icon-xs')}<span>${esc(t('editBtn'))}</span></button>

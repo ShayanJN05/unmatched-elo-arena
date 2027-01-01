@@ -1,4 +1,4 @@
-const CACHE_NAME = 'unmatched-elo-v4.2.0';
+const CACHE_NAME = 'unmatched-elo-v4.4.0';
 const ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ASSETS = [
   './js/db.js',
   './js/chart.js',
   './js/ui/utils.js',
+  './js/ui/timer-overlay.js',
   './js/ui/log-tab.js',
   './js/ui/draft-tab.js',
   './js/ui/rank-tab.js',

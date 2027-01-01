@@ -15,6 +15,7 @@
     editingMatchId: null,
     lastSavedMatch: null,
     celebrating: null,
+    pendingTiming: null,
     selectedNewAvatar: 'av_geralt',
     activeThemeId: 'default',
     log: {
@@ -147,8 +148,10 @@
     state.players = players;
     state.fighters = fighters;
     state.maps = maps;
-    state.matches = matches.sort((a, b) => b.timestamp - a.timestamp);
-    state.participants = participants;
+    const activeMatches = matches.filter((m) => !m.deletedAt);
+    const activeMatchIds = new Set(activeMatches.map((m) => m.id));
+    state.matches = activeMatches.sort((a, b) => b.timestamp - a.timestamp);
+    state.participants = participants.filter((pt) => activeMatchIds.has(pt.matchId));
 
     await renderAllDynamicViews();
   }

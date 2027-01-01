@@ -24,6 +24,14 @@
     return SeedData || (typeof globalThis !== 'undefined' && globalThis.SEED_DATA) || { fighters: [], maps: [] };
   }
 
+  function normalizeName(str) {
+    return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function matchVersion(m) {
+    return Number(m.updatedAt || m.deletedAt || m.timestamp || 0);
+  }
+
   function isDemoMode() {
     return activeDbName === DEMO_DB_NAME;
   }
@@ -236,8 +244,74 @@
   }
 
   /**
+   * Strict validation of match payload BEFORE writing to IndexedDB.
+   * Prevents invalid or duplicate-player records from ever entering the DB.
+   */
+  function validateMatchPayload({ mode, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], timestamp }, { playerIds, fighterIds }) {
+    if (!VALID_MODES.has(mode)) {
+      throw new Error(`Invalid match mode: ${mode}`);
+    }
+    if (typeof timestamp !== 'number' || !Number.isFinite(timestamp)) {
+      throw new Error('Invalid match timestamp');
+    }
+
+    if (mode === 'ffa3' || mode === 'ffa4') {
+      const expectedN = mode === 'ffa4' ? 4 : 3;
+      if (!Array.isArray(ffaEntries) || ffaEntries.length !== expectedN) {
+        throw new Error(`Invalid FFA participants count for ${mode}`);
+      }
+      const seenPlayers = new Set();
+      let hasWinner = false;
+      for (const entry of ffaEntries) {
+        if (!entry || !playerIds.has(entry.playerId)) {
+          throw new Error(msg('errPlayerNotFound', 'Player not found.'));
+        }
+        if (!fighterIds.has(entry.fighterId)) {
+          throw new Error(msg('errFighterNotFound', 'Fighter not found.'));
+        }
+        if (seenPlayers.has(entry.playerId)) {
+          throw new Error(msg('errDupPlayer', 'Duplicate player in match.'));
+        }
+        seenPlayers.add(entry.playerId);
+        const place = Number(entry.placement);
+        if (!Number.isFinite(place) || place < 1) {
+          throw new Error('Invalid FFA placement');
+        }
+        if (place === 1) hasWinner = true;
+      }
+      if (!hasWinner) {
+        throw new Error(msg('errNeedWinner', 'At least one player must be ranked 1st in FFA.'));
+      }
+      return;
+    }
+
+    // 1v1 or 2v2
+    const expectedTeamSize = mode === '2v2' ? 2 : 1;
+    if (winnerTeam !== 1 && winnerTeam !== 2) {
+      throw new Error(`Invalid winnerTeam for ${mode}: ${winnerTeam}`);
+    }
+    if (!Array.isArray(team1) || !Array.isArray(team2) || team1.length !== expectedTeamSize || team2.length !== expectedTeamSize) {
+      throw new Error(`Invalid team sizes for ${mode}`);
+    }
+    const seenPlayers = new Set();
+    for (const entry of [...team1, ...team2]) {
+      if (!entry || !playerIds.has(entry.playerId)) {
+        throw new Error(msg('errPlayerNotFound', 'Player not found.'));
+      }
+      if (!fighterIds.has(entry.fighterId)) {
+        throw new Error(msg('errFighterNotFound', 'Fighter not found.'));
+      }
+      if (seenPlayers.has(entry.playerId)) {
+        throw new Error(msg('errDupPlayer', 'Duplicate player in match.'));
+      }
+      seenPlayers.add(entry.playerId);
+    }
+  }
+
+  /**
    * Pure in-memory replay & validation of all matches.
-   * Used both by recalculateAll(), computeSeasonStandings(), and dry-run validation before importAll()/mergeImport().
+   * Uses fighter-adjusted effective Elo for BOTH players and fighters.
+   * Skips soft-deleted tombstone matches (match.deletedAt).
    */
   function computeReplay({ players, fighters, maps, matches, participants }, { strict = false, seasonFilter = 'all' } = {}) {
     const pMap = new Map();
@@ -272,9 +346,10 @@
       mMap.set(m.id, { ...m, games: 0 });
     });
 
+    const activeMatches = matches.filter((m) => !m.deletedAt);
     const filteredMatches = seasonFilter && seasonFilter !== 'all'
-      ? matches.filter((m) => (m.season || 'S1') === seasonFilter)
-      : matches;
+      ? activeMatches.filter((m) => (m.season || 'S1') === seasonFilter)
+      : activeMatches;
 
     const sortedMatches = [...filteredMatches].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
     const partsByMatch = new Map();
@@ -312,6 +387,10 @@
         }
         const pt1 = t1[0];
         const pt2 = t2[0];
+        if (pt1.playerId === pt2.playerId) {
+          if (strict) throw new Error(`Duplicate player in 1v1 match ${match.id}`);
+          continue;
+        }
         const p1 = pMap.get(pt1.playerId);
         const p2 = pMap.get(pt2.playerId);
         const f1 = fMap.get(pt1.fighterId);
@@ -321,7 +400,9 @@
           continue;
         }
 
-        const pRes = EloEngine.calculate1v1(p1.elo1v1, p2.elo1v1, match.winnerTeam, p1.games1v1, p2.games1v1);
+        const pRes = EloEngine.calculatePlayerAdjusted1v1(
+          p1.elo1v1, p2.elo1v1, f1.elo, f2.elo, match.winnerTeam, p1.games1v1, p2.games1v1
+        );
         const fRes = EloEngine.calculateFighterAdjusted1v1(
           p1.elo1v1, p2.elo1v1, f1.elo, f2.elo, match.winnerTeam, f1.games, f2.games
         );
@@ -364,6 +445,11 @@
           if (strict) throw new Error(`Invalid winnerTeam for 2v2 match ${match.id}`);
           continue;
         }
+        const allPIds = [...t1, ...t2].map((x) => x.playerId);
+        if (new Set(allPIds).size !== 4) {
+          if (strict) throw new Error(`Duplicate player in 2v2 match ${match.id}`);
+          continue;
+        }
         const t1Players = t1.map((x) => pMap.get(x.playerId));
         const t2Players = t2.map((x) => pMap.get(x.playerId));
         const t1Fighters = t1.map((x) => fMap.get(x.fighterId));
@@ -373,9 +459,11 @@
           continue;
         }
 
-        const pRes = EloEngine.calculate2v2(
+        const pRes = EloEngine.calculatePlayerAdjusted2v2(
           t1Players.map((p) => p.elo2v2),
           t2Players.map((p) => p.elo2v2),
+          t1Fighters.map((f) => f.elo),
+          t2Fighters.map((f) => f.elo),
           match.winnerTeam,
           t1Players.map((p) => p.games2v2),
           t2Players.map((p) => p.games2v2)
@@ -437,11 +525,16 @@
           if (strict) throw new Error(`Invalid FFA participants for match ${match.id}`);
           continue;
         }
+        if (new Set(validPts.map((pt) => pt.playerId)).size !== validPts.length) {
+          if (strict) throw new Error(`Duplicate player in FFA match ${match.id}`);
+          continue;
+        }
 
         const pEntries = validPts.map((pt) => {
           const p = pMap.get(pt.playerId);
+          const f = fMap.get(pt.fighterId);
           const place = pt.placement !== undefined ? Number(pt.placement) : (pt.isWinner ? 1 : 2);
-          return { rating: p.eloFFA, games: p.gamesFFA, placement: place };
+          return { playerRating: p.eloFFA, fighterRating: f.elo, playerGames: p.gamesFFA, placement: place };
         });
         const fEntries = validPts.map((pt) => {
           const p = pMap.get(pt.playerId);
@@ -450,7 +543,7 @@
           return { playerRating: p.eloFFA, fighterRating: f.elo, fighterGames: f.games, placement: place };
         });
 
-        const pRes = EloEngine.calculateFFA(pEntries);
+        const pRes = EloEngine.calculatePlayerAdjustedFFA(pEntries);
         const fRes = EloEngine.calculateFighterAdjustedFFA(fEntries);
 
         validPts.forEach((pt, idx) => {
@@ -571,7 +664,14 @@
     return parts;
   }
 
-  async function recordMatch({ mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '', season = 'S1', timestamp = null, skipRecalc = false }) {
+  async function recordMatch({ mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '', season = 'S1', timing = null, timestamp = null, updatedAt = null, skipRecalc = false }) {
+    const ts = timestamp ?? Date.now();
+    const [players, fighters] = await Promise.all([getAll('players'), getAll('fighters')]);
+    validateMatchPayload(
+      { mode, winnerTeam, team1, team2, ffaEntries, timestamp: ts },
+      { playerIds: new Set(players.map((p) => p.id)), fighterIds: new Set(fighters.map((f) => f.id)) }
+    );
+
     const matchId = uid('match');
     const match = {
       id: matchId,
@@ -580,7 +680,10 @@
       firstPlayerTeam: firstPlayerTeam || null,
       winnerTeam,
       season: String(season || 'S1').trim() || 'S1',
-      timestamp: timestamp || Date.now(),
+      timestamp: ts,
+      updatedAt: updatedAt ?? ts,
+      deletedAt: null,
+      timing: timing || null,
       notes: String(notes || '').trim()
     };
 
@@ -604,12 +707,23 @@
     return { match, participants: updatedParts };
   }
 
-  async function updateMatch(matchId, { mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '', season = 'S1' }) {
-    const [matches, allParts] = await Promise.all([getAll('matches'), getAll('participants')]);
-    const existing = matches.find((m) => m.id === matchId);
+  async function updateMatch(matchId, { mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '', season = 'S1', timing = undefined }) {
+    const [matches, allParts, players, fighters] = await Promise.all([
+      getAll('matches'),
+      getAll('participants'),
+      getAll('players'),
+      getAll('fighters')
+    ]);
+    const existing = matches.find((m) => m.id === matchId && !m.deletedAt);
     if (!existing) throw new Error(msg('errMatchNotFound', 'Match not found.'));
 
+    validateMatchPayload(
+      { mode, winnerTeam, team1, team2, ffaEntries, timestamp: existing.timestamp },
+      { playerIds: new Set(players.map((p) => p.id)), fighterIds: new Set(fighters.map((f) => f.id)) }
+    );
+
     const oldParts = allParts.filter((p) => p.matchId === matchId);
+    const now = Math.max(Date.now(), matchVersion(existing) + 1);
     const updatedMatch = {
       ...existing,
       mode,
@@ -617,6 +731,9 @@
       firstPlayerTeam: firstPlayerTeam || null,
       winnerTeam,
       season: String(season || 'S1').trim() || 'S1',
+      updatedAt: now,
+      deletedAt: null,
+      timing: timing || null,
       notes: String(notes || '').trim()
     };
     const newParts = buildParticipants(matchId, { mode, winnerTeam, team1, team2, ffaEntries });
@@ -637,12 +754,27 @@
     return { match: updatedMatch, participants: freshParts };
   }
 
+  /**
+   * Soft-deletes a match using a tombstone (deletedAt + updatedAt) so deletions
+   * propagate reliably when merging backups between devices.
+   */
   async function deleteMatch(matchId) {
-    const parts = (await getAll('participants')).filter((p) => p.matchId === matchId);
+    const [matches, allParts] = await Promise.all([getAll('matches'), getAll('participants')]);
+    const existing = matches.find((m) => m.id === matchId);
+    if (!existing) return;
+
+    const parts = allParts.filter((p) => p.matchId === matchId);
+    const now = Math.max(Date.now(), matchVersion(existing) + 1);
+    const tombstone = {
+      ...existing,
+      deletedAt: now,
+      updatedAt: now
+    };
+
     const database = await open();
     await new Promise((resolve, reject) => {
       const tx = database.transaction(['matches', 'participants'], 'readwrite');
-      tx.objectStore('matches').delete(matchId);
+      tx.objectStore('matches').put(tombstone);
       parts.forEach((pt) => tx.objectStore('participants').delete(pt.id));
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
@@ -660,7 +792,7 @@
       getAll('participants')
     ]);
     return {
-      version: 3,
+      version: 4,
       exportedAt: new Date().toISOString(),
       players,
       fighters,
@@ -708,7 +840,6 @@
       participants: data.participants || []
     };
 
-    // Dry-run strict validation & Elo computation BEFORE touching IndexedDB
     const computed = computeReplay(payload, { strict: true });
 
     const database = await open();
@@ -727,33 +858,148 @@
   }
 
   /**
-   * Merge an incoming backup JSON with the existing database (deduplicated by ID).
-   * Ideal for combining match histories from multiple friends' phones.
+   * Pre-merge inspection: detects incoming players and custom fighters whose IDs
+   * are not yet present locally, and suggests local matches with the same name.
    */
-  async function mergeImport(incomingData) {
+  async function inspectMerge(incomingData) {
+    validateStructure(incomingData);
+    const [localPlayers, localFighters] = await Promise.all([
+      getAll('players'),
+      getAll('fighters')
+    ]);
+
+    const localPlayerIds = new Set(localPlayers.map((p) => p.id));
+    const localPlayerByName = new Map();
+    localPlayers.forEach((p) => {
+      const k = normalizeName(p.name);
+      if (k && !localPlayerByName.has(k)) localPlayerByName.set(k, p.id);
+    });
+
+    const localFighterIds = new Set(localFighters.map((f) => f.id));
+    const localFighterByName = new Map();
+    localFighters.forEach((f) => {
+      const k = normalizeName(f.name);
+      if (k && !localFighterByName.has(k)) localFighterByName.set(k, f.id);
+    });
+
+    const unmatchedPlayers = incomingData.players
+      .filter((p) => !localPlayerIds.has(p.id))
+      .map((p) => ({
+        ...p,
+        suggestedTargetId: localPlayerByName.get(normalizeName(p.name)) || null
+      }));
+
+    const unmatchedFighters = incomingData.fighters
+      .filter((f) => !localFighterIds.has(f.id))
+      .map((f) => ({
+        ...f,
+        suggestedTargetId: localFighterByName.get(normalizeName(f.name)) || null
+      }));
+
+    return {
+      unmatchedPlayers,
+      unmatchedFighters,
+      localPlayers,
+      localFighters,
+      incomingMatchCount: incomingData.matches.filter((m) => !m.deletedAt).length
+    };
+  }
+
+  /**
+   * Merge an incoming backup JSON with the existing database:
+   * - Supports entity remapping (mapping.players / mapping.fighters) to prevent duplicate names across devices.
+   * - Reconciles edits and soft-deletions (tombstones) using updatedAt / deletedAt timestamps.
+   */
+  async function mergeImport(incomingData, mapping = {}) {
     validateStructure(incomingData);
     const current = await exportAll();
 
-    const mergeById = (baseList, extraList) => {
-      const map = new Map();
-      baseList.forEach((item) => map.set(item.id, item));
-      extraList.forEach((item) => {
-        if (!map.has(item.id)) map.set(item.id, item);
-      });
-      return [...map.values()];
-    };
+    const playerMap = (mapping && mapping.players) || {};
+    const fighterMap = (mapping && mapping.fighters) || {};
 
-    const existingMatchIds = new Set(current.matches.map((m) => m.id));
-    const newMatches = incomingData.matches.filter((m) => !existingMatchIds.has(m.id));
-    const newMatchIdSet = new Set(newMatches.map((m) => m.id));
-    const newParticipants = (incomingData.participants || []).filter((pt) => newMatchIdSet.has(pt.matchId));
+    const mergedPlayersMap = new Map(current.players.map((p) => [p.id, p]));
+    incomingData.players.forEach((p) => {
+      const targetId = playerMap[p.id];
+      if (targetId && mergedPlayersMap.has(targetId)) return;
+      if (!mergedPlayersMap.has(p.id)) mergedPlayersMap.set(p.id, p);
+    });
+
+    const mergedFightersMap = new Map(current.fighters.map((f) => [f.id, f]));
+    incomingData.fighters.forEach((f) => {
+      const targetId = fighterMap[f.id];
+      if (targetId && mergedFightersMap.has(targetId)) return;
+      if (!mergedFightersMap.has(f.id)) mergedFightersMap.set(f.id, f);
+    });
+
+    const mergedMapsMap = new Map(current.maps.map((m) => [m.id, m]));
+    (incomingData.maps || []).forEach((m) => {
+      if (!mergedMapsMap.has(m.id)) mergedMapsMap.set(m.id, m);
+    });
+
+    const mergedMatchesMap = new Map(current.matches.map((m) => [m.id, m]));
+    const mergedPartsByMatch = new Map();
+    current.participants.forEach((pt) => {
+      if (!mergedPartsByMatch.has(pt.matchId)) mergedPartsByMatch.set(pt.matchId, []);
+      mergedPartsByMatch.get(pt.matchId).push(pt);
+    });
+
+    const incomingPartsByMatch = new Map();
+    (incomingData.participants || []).forEach((pt) => {
+      const mappedPt = {
+        ...pt,
+        playerId: playerMap[pt.playerId] || pt.playerId,
+        fighterId: fighterMap[pt.fighterId] || pt.fighterId
+      };
+      if (!incomingPartsByMatch.has(mappedPt.matchId)) incomingPartsByMatch.set(mappedPt.matchId, []);
+      incomingPartsByMatch.get(mappedPt.matchId).push(mappedPt);
+    });
+
+    let addedMatches = 0;
+    let updatedMatches = 0;
+    let deletedMatches = 0;
+
+    for (const incMatch of incomingData.matches) {
+      const curMatch = mergedMatchesMap.get(incMatch.id);
+      const incParts = incomingPartsByMatch.get(incMatch.id) || [];
+
+      if (!curMatch) {
+        mergedMatchesMap.set(incMatch.id, incMatch);
+        if (incMatch.deletedAt) {
+          mergedPartsByMatch.set(incMatch.id, []);
+        } else {
+          mergedPartsByMatch.set(incMatch.id, incParts);
+          addedMatches += 1;
+        }
+      } else {
+        const incVer = matchVersion(incMatch);
+        const curVer = matchVersion(curMatch);
+        if (incVer > curVer) {
+          mergedMatchesMap.set(incMatch.id, incMatch);
+          if (incMatch.deletedAt) {
+            mergedPartsByMatch.set(incMatch.id, []);
+            if (!curMatch.deletedAt) deletedMatches += 1;
+          } else {
+            mergedPartsByMatch.set(incMatch.id, incParts);
+            updatedMatches += 1;
+          }
+        }
+      }
+    }
+
+    const allMergedMatches = [...mergedMatchesMap.values()];
+    const allMergedParts = [];
+    for (const m of allMergedMatches) {
+      if (!m.deletedAt) {
+        allMergedParts.push(...(mergedPartsByMatch.get(m.id) || []));
+      }
+    }
 
     const mergedPayload = {
-      players: mergeById(current.players, incomingData.players),
-      fighters: mergeById(current.fighters, incomingData.fighters),
-      maps: mergeById(current.maps, incomingData.maps || []),
-      matches: [...current.matches, ...newMatches],
-      participants: [...current.participants, ...newParticipants]
+      players: [...mergedPlayersMap.values()],
+      fighters: [...mergedFightersMap.values()],
+      maps: [...mergedMapsMap.values()],
+      matches: allMergedMatches,
+      participants: allMergedParts
     };
 
     const computed = computeReplay(mergedPayload, { strict: true });
@@ -772,7 +1018,7 @@
       tx.onabort = () => reject(tx.error || new Error('Merge aborted'));
     });
 
-    return { addedMatches: newMatches.length };
+    return { addedMatches, updatedMatches, deletedMatches };
   }
 
   async function resetAll() {
@@ -861,6 +1107,7 @@
     addFighter,
     updateFighter,
     addMap,
+    validateMatchPayload,
     computeReplay,
     computeSeasonStandings,
     recordMatch,
@@ -869,6 +1116,7 @@
     recalculateAll,
     exportAll,
     importAll,
+    inspectMerge,
     mergeImport,
     resetAll
   };

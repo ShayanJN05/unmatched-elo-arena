@@ -125,14 +125,94 @@ window.ManageTab = (function () {
       document.getElementById('merge-file').click();
     });
 
+    function showMergeMappingModal(parsed, inspection) {
+      const modal = document.getElementById('detail-modal');
+      document.getElementById('modal-title').textContent = t('mergeMapTitle');
+
+      const buildRows = (items, localItems, kind) => items.map((item) => {
+        const opts = `<option value="">${esc(t('mergeCreateNew'))}</option>` +
+          localItems.map((loc) => `<option value="${esc(loc.id)}" ${loc.id === item.suggestedTargetId ? 'selected' : ''}>${esc(t('mergeLinkTo', { name: loc.name }))}</option>`).join('');
+        const matchBadge = item.suggestedTargetId
+          ? `<span class="prov-badge" style="color:var(--green);border-color:rgba(34,197,94,0.45);background:rgba(34,197,94,0.12);">${esc(t('mergeSameNameBadge'))}</span>`
+          : '';
+        return `
+          <div class="merge-map-row">
+            <div class="merge-map-src">
+              <strong>${esc(item.name)}</strong>
+              ${matchBadge}
+            </div>
+            <select data-merge-kind="${kind}" data-merge-src="${esc(item.id)}" style="margin:0;">
+              ${opts}
+            </select>
+          </div>
+        `;
+      }).join('');
+
+      let html = `<p style="font-size:0.82rem;color:var(--muted);margin:0 0 12px;line-height:1.6;">${esc(t('mergeMapDesc'))}</p>`;
+
+      if (inspection.unmatchedPlayers.length > 0) {
+        html += `<div class="picker-section-lbl">${esc(t('mergePlayersSection'))}</div>`;
+        html += `<div class="merge-map-list">${buildRows(inspection.unmatchedPlayers, inspection.localPlayers, 'players')}</div>`;
+      }
+      if (inspection.unmatchedFighters.length > 0) {
+        html += `<div class="picker-section-lbl">${esc(t('mergeFightersSection'))}</div>`;
+        html += `<div class="merge-map-list">${buildRows(inspection.unmatchedFighters, inspection.localFighters, 'fighters')}</div>`;
+      }
+
+      html += `
+        <div class="grid-2" style="margin-top:16px;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-merge-map">${esc(t('closeBtn'))}</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-merge-map">${icon('merge')}<span>${esc(t('mergeConfirmBtn'))}</span></button>
+        </div>
+      `;
+
+      document.getElementById('modal-body').innerHTML = html;
+      modal.classList.add('open');
+
+      document.getElementById('btn-cancel-merge-map').addEventListener('click', () => {
+        modal.classList.remove('open');
+      });
+
+      document.getElementById('btn-confirm-merge-map').addEventListener('click', async () => {
+        const mapping = { players: {}, fighters: {} };
+        document.querySelectorAll('#modal-body [data-merge-kind]').forEach((sel) => {
+          if (sel.value) {
+            mapping[sel.dataset.mergeKind][sel.dataset.mergeSrc] = sel.value;
+          }
+        });
+        try {
+          const res = await UnmatchedDB.mergeImport(parsed, mapping);
+          modal.classList.remove('open');
+          await refreshState();
+          toast(t('toastMergedDetailed', {
+            a: res.addedMatches,
+            u: res.updatedMatches,
+            d: res.deletedMatches
+          }));
+        } catch (err) {
+          toast(err.message || t('errReadFile'), true);
+        }
+      });
+    }
+
     document.getElementById('merge-file').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       try {
         const text = await file.text();
-        const res = await UnmatchedDB.mergeImport(JSON.parse(text));
-        await refreshState();
-        toast(t('toastMerged', { n: res.addedMatches }));
+        const parsed = JSON.parse(text);
+        const inspection = await UnmatchedDB.inspectMerge(parsed);
+        if (inspection.unmatchedPlayers.length > 0 || inspection.unmatchedFighters.length > 0) {
+          showMergeMappingModal(parsed, inspection);
+        } else {
+          const res = await UnmatchedDB.mergeImport(parsed);
+          await refreshState();
+          toast(t('toastMergedDetailed', {
+            a: res.addedMatches,
+            u: res.updatedMatches,
+            d: res.deletedMatches
+          }));
+        }
       } catch (err) {
         toast(err.message || t('errReadFile'), true);
       }

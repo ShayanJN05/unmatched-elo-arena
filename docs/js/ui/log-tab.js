@@ -1,5 +1,5 @@
 window.LogTab = (function () {
-  const { esc, t, icon, isFFAMode, getFFACount, toast, haptic, sound, savePrefs, getRecentFighterIds, renderEmptyState } = ArenaUtils;
+  const { esc, t, icon, isFFAMode, getFFACount, toast, haptic, sound, savePrefs, formatDuration, getRecentFighterIds, renderEmptyState } = ArenaUtils;
   let isSaving = false;
 
   function ensureSelections(state) {
@@ -90,13 +90,16 @@ window.LogTab = (function () {
 
   function computeTeamPreview(state) {
     const pMap = new Map(state.players.map((p) => [p.id, p]));
+    const fMap = new Map(state.fighters.map((f) => [f.id, f]));
     const l = state.log;
     if (state.mode === '1v1') {
       const p1 = pMap.get(l.t1p1);
       const p2 = pMap.get(l.t2p1);
       if (!p1 || !p2 || p1.id === p2.id) return null;
-      const win1 = EloEngine.calculate1v1(p1.elo1v1, p2.elo1v1, 1, p1.games1v1, p2.games1v1);
-      const win2 = EloEngine.calculate1v1(p1.elo1v1, p2.elo1v1, 2, p1.games1v1, p2.games1v1);
+      const f1Elo = fMap.get(l.t1f1)?.elo ?? EloEngine.BASE_ELO;
+      const f2Elo = fMap.get(l.t2f1)?.elo ?? EloEngine.BASE_ELO;
+      const win1 = EloEngine.calculatePlayerAdjusted1v1(p1.elo1v1, p2.elo1v1, f1Elo, f2Elo, 1, p1.games1v1, p2.games1v1);
+      const win2 = EloEngine.calculatePlayerAdjusted1v1(p1.elo1v1, p2.elo1v1, f1Elo, f2Elo, 2, p1.games1v1, p2.games1v1);
       return {
         t1WinDelta: win1.deltaA,
         t2WinDelta: win2.deltaB,
@@ -108,8 +111,10 @@ window.LogTab = (function () {
       const p1a = pMap.get(l.t1p1), p1b = pMap.get(l.t1p2);
       const p2a = pMap.get(l.t2p1), p2b = pMap.get(l.t2p2);
       if (!p1a || !p1b || !p2a || !p2b) return null;
-      const win1 = EloEngine.calculate2v2([p1a.elo2v2, p1b.elo2v2], [p2a.elo2v2, p2b.elo2v2], 1, [p1a.games2v2, p1b.games2v2], [p2a.games2v2, p2b.games2v2]);
-      const win2 = EloEngine.calculate2v2([p1a.elo2v2, p1b.elo2v2], [p2a.elo2v2, p2b.elo2v2], 2, [p1a.games2v2, p1b.games2v2], [p2a.games2v2, p2b.games2v2]);
+      const f1 = [fMap.get(l.t1f1)?.elo ?? EloEngine.BASE_ELO, fMap.get(l.t1f2)?.elo ?? EloEngine.BASE_ELO];
+      const f2 = [fMap.get(l.t2f1)?.elo ?? EloEngine.BASE_ELO, fMap.get(l.t2f2)?.elo ?? EloEngine.BASE_ELO];
+      const win1 = EloEngine.calculatePlayerAdjusted2v2([p1a.elo2v2, p1b.elo2v2], [p2a.elo2v2, p2b.elo2v2], f1, f2, 1, [p1a.games2v2, p1b.games2v2], [p2a.games2v2, p2b.games2v2]);
+      const win2 = EloEngine.calculatePlayerAdjusted2v2([p1a.elo2v2, p1b.elo2v2], [p2a.elo2v2, p2b.elo2v2], f1, f2, 2, [p1a.games2v2, p1b.games2v2], [p2a.games2v2, p2b.games2v2]);
       return {
         t1WinDelta: Math.round((win1.deltas1[0] + win1.deltas1[1]) / 2),
         t2WinDelta: Math.round((win2.deltas2[0] + win2.deltas2[1]) / 2),
@@ -123,6 +128,7 @@ window.LogTab = (function () {
   function computeFFAPreview(state) {
     const count = getFFACount(state.mode);
     const pMap = new Map(state.players.map((p) => [p.id, p]));
+    const fMap = new Map(state.fighters.map((f) => [f.id, f]));
     const active = state.log.ffa.slice(0, count);
     const hasWinner = active.some((x) => x.placement === 1);
     const allPlayersValid = active.every((x) => pMap.has(x.playerId));
@@ -131,18 +137,19 @@ window.LogTab = (function () {
     if (hasWinner) {
       const entries = active.map((x) => {
         const p = pMap.get(x.playerId);
-        return { rating: p.eloFFA ?? 1200, games: p.gamesFFA || 0, placement: x.placement || 2 };
+        const fElo = fMap.get(x.fighterId)?.elo ?? EloEngine.BASE_ELO;
+        return { playerRating: p.eloFFA ?? 1200, fighterRating: fElo, playerGames: p.gamesFFA || 0, placement: x.placement || 2 };
       });
-      const res = EloEngine.calculateFFA(entries);
+      const res = EloEngine.calculatePlayerAdjustedFFA(entries);
       return { mode: 'actual', deltas: res.deltas };
     }
-    // Otherwise show "+X on 1st" preview for each player
     const winDeltas = active.map((_, idx) => {
       const entries = active.map((x, j) => {
         const p = pMap.get(x.playerId);
-        return { rating: p.eloFFA ?? 1200, games: p.gamesFFA || 0, placement: j === idx ? 1 : 2 };
+        const fElo = fMap.get(x.fighterId)?.elo ?? EloEngine.BASE_ELO;
+        return { playerRating: p.eloFFA ?? 1200, fighterRating: fElo, playerGames: p.gamesFFA || 0, placement: j === idx ? 1 : 2 };
       });
-      return EloEngine.calculateFFA(entries).deltas[idx];
+      return EloEngine.calculatePlayerAdjustedFFA(entries).deltas[idx];
     });
     return { mode: 'ifWin', deltas: winDeltas };
   }
@@ -276,6 +283,40 @@ window.LogTab = (function () {
       document.getElementById('post-match-summary').textContent = state.lastSavedMatch.summary;
     } else {
       postBar.classList.add('hidden');
+    }
+
+    // Attached Timer summary bar
+    const timerBar = document.getElementById('timer-attached-bar');
+    const timerBtn = document.getElementById('btn-start-timer');
+    if (timerBar) {
+      if (state.pendingTiming) {
+        const tm = state.pendingTiming;
+        const sideChips = (tm.sides || []).map((sd) =>
+          `<span class="timer-chip-item">${esc(sd.label)}: <strong dir="ltr">${formatDuration(sd.totalMs)}</strong></span>`
+        ).join('');
+        timerBar.classList.remove('hidden');
+        timerBar.innerHTML = `
+          <div class="timer-attached-info">
+            <span class="inline-meta" style="color:var(--accent);font-weight:800;">
+              ${icon('timer', 'icon-xs')}
+              <span>${esc(t('timerAttachedTitle'))} — <strong dir="ltr">${formatDuration(tm.totalMs)}</strong></span>
+              ${tm.timedOut ? `<span class="prov-badge" style="color:#fca5a5;border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.14);">${esc(t('timerHistoryTimeUp'))}</span>` : ''}
+            </span>
+            <div class="timer-attached-sides">${sideChips}</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-timing">${icon('close', 'icon-xs')}<span>${esc(t('timerClearAttached'))}</span></button>
+        `;
+        timerBar.querySelector('#btn-clear-timing')?.addEventListener('click', () => {
+          state.pendingTiming = null;
+          renderShowdown(state, { goToAddPlayer });
+        });
+      } else {
+        timerBar.classList.add('hidden');
+        timerBar.innerHTML = '';
+      }
+    }
+    if (timerBtn) {
+      timerBtn.disabled = state.players.length < UnmatchedDraft.getPlayerCount(state.mode) || Boolean(state.editingMatchId);
     }
 
     const neededPlayers = UnmatchedDraft.getPlayerCount(state.mode);
@@ -637,14 +678,26 @@ window.LogTab = (function () {
         btn.classList.add('active');
         state.mode = btn.dataset.mode;
         state.winnerTeam = null;
+        state.pendingTiming = null;
         savePrefs({ lastMode: state.mode });
         renderShowdown(state, { goToAddPlayer });
+      });
+    });
+
+    document.getElementById('btn-start-timer')?.addEventListener('click', () => {
+      MatchTimer.openSetup(state, {
+        onFinish: (timingData) => {
+          state.pendingTiming = timingData;
+          renderShowdown(state, { goToAddPlayer });
+          toast(t('timerReturnedToast'));
+        }
       });
     });
 
     document.getElementById('btn-cancel-edit').addEventListener('click', () => {
       state.editingMatchId = null;
       state.winnerTeam = null;
+      state.pendingTiming = null;
       document.getElementById('match-notes').value = '';
       renderShowdown(state, { goToAddPlayer });
     });
@@ -707,6 +760,7 @@ window.LogTab = (function () {
           firstPlayerTeam: firstVal ? Number(firstVal) : null,
           ffaEntries,
           season: seasonVal,
+          timing: state.pendingTiming || null,
           notes: notesVal
         };
       } else {
@@ -732,6 +786,7 @@ window.LogTab = (function () {
           team1,
           team2,
           season: seasonVal,
+          timing: state.pendingTiming || null,
           notes: notesVal
         };
       }
@@ -751,6 +806,7 @@ window.LogTab = (function () {
 
         document.getElementById('match-notes').value = '';
         state.winnerTeam = null;
+        state.pendingTiming = null;
         if (isFFAMode(state.mode)) state.log.ffa.forEach((s) => { s.placement = null; });
 
         await refreshState();
