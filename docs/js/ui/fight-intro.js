@@ -27,7 +27,7 @@ window.FightIntro = (function () {
       <div class="fi-sparks">${sparks}</div>
       <div class="fi-vs">VS</div>
       <div class="fi-flash"></div>
-      <div class="fi-go">${UnmatchedI18n.getLang() === 'en' ? 'FIGHT!' : 'نبرد!'}</div>`;
+      <div class="fi-go">FIGHT!</div>`;
     document.body.appendChild(el);
 
     const timers = [];
