@@ -345,6 +345,7 @@ window.MatchTimer = (function () {
     session.currentTurnMs = 0;
     session.turnNumber += 1;
     haptic('tap');
+    sound.play('turn');
     renderRunningScreen();
   }
 

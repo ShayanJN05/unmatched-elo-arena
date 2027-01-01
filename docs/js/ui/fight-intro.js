@@ -56,8 +56,8 @@ window.FightIntro = (function () {
 
     if (!reduced) {
       at(150, () => haptic('tap'));
-      at(1500, () => { sound.play('warn'); haptic('ban'); });
-      at(3000, () => { sound.play('timeup'); haptic('winner'); });
+      at(1500, () => { sound.play('clash'); haptic('ban'); });
+      at(3000, () => { sound.play('fight'); haptic('winner'); });
     }
     at(reduced ? 1200 : 4300, finish);
     el.addEventListener('click', finish);

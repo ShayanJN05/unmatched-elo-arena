@@ -171,9 +171,10 @@ window.ArenaUtils = (function () {
     }
   }
 
-  // --- Lightweight Web Audio API Synthesizer (100% Offline, Zero Assets) ---
+  // --- Arena-Themed Web Audio API Synthesizer (Dark Brass, Steel & War Drums, 100% Offline) ---
   const SOUND_KEY = 'unmatched_sfx_muted';
   let audioCtx = null;
+  let noiseBuf = null;
 
   function getAudioCtx() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -181,6 +182,87 @@ window.ArenaUtils = (function () {
     if (!audioCtx) audioCtx = new Ctx();
     if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
+  }
+
+  function getNoiseBuffer(ctx) {
+    if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
+    const len = Math.floor(ctx.sampleRate * 0.4);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    noiseBuf = buf;
+    return buf;
+  }
+
+  function playNoiseBurst(ctx, start, dur, filterType, freq, q, peak) {
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(freq, start);
+    filter.Q.setValueAtTime(q, start);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(peak, start + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(start);
+    src.stop(start + dur + 0.02);
+  }
+
+  function playDrumHit(ctx, start, fStart, fEnd, dur, peak) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(fStart, start);
+    osc.frequency.exponentialRampToValueAtTime(fEnd, start + dur);
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(peak, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  }
+
+  function playBrassVoice(ctx, start, freq, dur, peak, cutoff = 950) {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, start);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoff * 0.5, start);
+    filter.frequency.exponentialRampToValueAtTime(cutoff, start + 0.05);
+    filter.frequency.exponentialRampToValueAtTime(cutoff * 0.4, start + dur);
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(peak, start + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  }
+
+  function playBronzeBell(ctx, start, baseFreq, dur, peak) {
+    [1, 2.756].forEach((ratio, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq * ratio, start);
+      const p = idx === 0 ? peak : peak * 0.35;
+      const d = idx === 0 ? dur : dur * 0.55;
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(p, start + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + d);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + d + 0.02);
+    });
   }
 
   const sound = {
@@ -207,71 +289,61 @@ window.ArenaUtils = (function () {
         if (!ctx) return;
         const now = ctx.currentTime;
 
+        if (type === 'turn') {
+          // Crisp wooden chess-clock / tabletop token click
+          playDrumHit(ctx, now, 220, 95, 0.055, 0.14);
+          playNoiseBurst(ctx, now, 0.03, 'bandpass', 1400, 2.5, 0.07);
+          return;
+        }
+
         if (type === 'ban') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(210, now);
-          osc.frequency.exponentialRampToValueAtTime(88, now + 0.13);
-          gain.gain.setValueAtTime(0.14, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.15);
+          // Heavy card-slam thud + muted blade slash
+          playDrumHit(ctx, now, 125, 42, 0.18, 0.24);
+          playNoiseBurst(ctx, now, 0.11, 'bandpass', 850, 1.8, 0.11);
+          return;
+        }
+
+        if (type === 'clash') {
+          // Steel-on-steel VS impact (Fight Intro)
+          playDrumHit(ctx, now, 150, 38, 0.24, 0.3);
+          playNoiseBurst(ctx, now, 0.18, 'highpass', 2400, 1.2, 0.16);
+          playBronzeBell(ctx, now, 980, 0.36, 0.09);
+          return;
+        }
+
+        if (type === 'fight') {
+          // Deep war-drum + cinematic dark brass braam (Fight Intro)
+          playDrumHit(ctx, now, 96, 34, 0.42, 0.34);
+          playNoiseBurst(ctx, now, 0.14, 'bandpass', 520, 1.0, 0.12);
+          playBrassVoice(ctx, now + 0.02, 110, 0.52, 0.12, 760);
+          playBrassVoice(ctx, now + 0.02, 164.81, 0.52, 0.09, 880);
           return;
         }
 
         if (type === 'win') {
-          const notes = [523.25, 659.25, 783.99]; // C5 -> E5 -> G5
+          // Dark heroic arena brass fanfare (D3 -> A3 -> D4)
+          const notes = [146.83, 220.0, 293.66];
           notes.forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            const start = now + idx * 0.065;
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, start);
-            gain.gain.setValueAtTime(0.001, start);
-            gain.gain.linearRampToValueAtTime(0.12, start + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(start);
-            osc.stop(start + 0.23);
+            const start = now + idx * 0.095;
+            const dur = idx === 2 ? 0.48 : 0.22;
+            playBrassVoice(ctx, start, freq, dur, 0.11, 1150);
           });
+          playDrumHit(ctx, now, 105, 46, 0.2, 0.18);
           return;
         }
 
         if (type === 'warn') {
-          [660, 880].forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            const start = now + idx * 0.12;
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, start);
-            gain.gain.setValueAtTime(0.11, start);
-            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.1);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(start);
-            osc.stop(start + 0.11);
-          });
+          // Moody bronze arena bell (double toll)
+          playBronzeBell(ctx, now, 440, 0.38, 0.11);
+          playBronzeBell(ctx, now + 0.18, 523.25, 0.42, 0.1);
           return;
         }
 
         if (type === 'timeup') {
-          [520, 440, 360].forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            const start = now + idx * 0.16;
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, start);
-            gain.gain.setValueAtTime(0.16, start);
-            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(start);
-            osc.stop(start + 0.16);
-          });
+          // Deep arena gong / war horn
+          playDrumHit(ctx, now, 88, 36, 0.65, 0.28);
+          playBronzeBell(ctx, now, 196, 0.75, 0.14);
+          playBrassVoice(ctx, now + 0.04, 98, 0.68, 0.12, 620);
         }
       } catch (_) {}
     }
