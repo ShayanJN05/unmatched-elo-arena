@@ -32,6 +32,7 @@ window.RankTab = (function () {
   function buildSparklineMap(state, mode, isFighter = false) {
     const matchMap = new Map(state.matches.map((m) => [m.id, m]));
     const series = new Map();
+    const overallTrack = new Map();
     const sortedParts = [...state.participants].sort(
       (a, b) => (matchMap.get(a.matchId)?.timestamp || 0) - (matchMap.get(b.matchId)?.timestamp || 0)
     );
@@ -44,6 +45,20 @@ window.RankTab = (function () {
       if (isFighter) {
         if (!series.has(pt.fighterId)) series.set(pt.fighterId, [EloEngine.BASE_ELO]);
         series.get(pt.fighterId).push(pt.fighterEloAfter);
+      } else if (mode === 'overall') {
+        if (!overallTrack.has(pt.playerId)) {
+          overallTrack.set(pt.playerId, {
+            elo1v1: EloEngine.BASE_ELO, games1v1: 0,
+            elo2v2: EloEngine.BASE_ELO, games2v2: 0,
+            eloFFA: EloEngine.BASE_ELO, gamesFFA: 0
+          });
+          series.set(pt.playerId, [EloEngine.BASE_ELO]);
+        }
+        const tr = overallTrack.get(pt.playerId);
+        if (m.mode === '1v1') { tr.elo1v1 = pt.eloAfter; tr.games1v1 += 1; }
+        else if (m.mode === '2v2') { tr.elo2v2 = pt.eloAfter; tr.games2v2 += 1; }
+        else if (isFFAMode(m.mode)) { tr.eloFFA = pt.eloAfter; tr.gamesFFA += 1; }
+        series.get(pt.playerId).push(EloEngine.calculateOverallElo(tr));
       } else {
         const matchOk = mode === 'ffa' ? isFFAMode(m.mode) : m.mode === mode;
         if (!matchOk) return;
@@ -115,7 +130,9 @@ window.RankTab = (function () {
         `;
       }).join('') + `</div>`;
     } else {
-      const modeKey = state.rankTab === 'p1v1' ? '1v1' : (state.rankTab === 'p2v2' ? '2v2' : 'ffa');
+      const modeKey = state.rankTab === 'poverall'
+        ? 'overall'
+        : (state.rankTab === 'p1v1' ? '1v1' : (state.rankTab === 'p2v2' ? '2v2' : 'ffa'));
       if (data.players.length === 0) {
         list.innerHTML = renderEmptyState(t('noPlayersRank'), {
           ctaLabel: t('addFirstPlayerCta'),
@@ -124,9 +141,15 @@ window.RankTab = (function () {
         list.querySelector('[data-empty-action="add-player"]')?.addEventListener('click', goToAddPlayer);
         return;
       }
-      const getElo = (p) => modeKey === '1v1' ? p.elo1v1 : (modeKey === '2v2' ? p.elo2v2 : (p.eloFFA ?? 1200));
-      const getGames = (p) => modeKey === '1v1' ? p.games1v1 : (modeKey === '2v2' ? p.games2v2 : (p.gamesFFA || 0));
-      const getWins = (p) => modeKey === '1v1' ? p.wins1v1 : (modeKey === '2v2' ? p.wins2v2 : (p.winsFFA || 0));
+      const getElo = (p) => modeKey === 'overall'
+        ? EloEngine.calculateOverallElo(p)
+        : (modeKey === '1v1' ? p.elo1v1 : (modeKey === '2v2' ? p.elo2v2 : (p.eloFFA ?? 1200)));
+      const getGames = (p) => modeKey === 'overall'
+        ? (p.games1v1 || 0) + (p.games2v2 || 0) + (p.gamesFFA || 0)
+        : (modeKey === '1v1' ? p.games1v1 : (modeKey === '2v2' ? p.games2v2 : (p.gamesFFA || 0)));
+      const getWins = (p) => modeKey === 'overall'
+        ? (p.wins1v1 || 0) + (p.wins2v2 || 0) + (p.winsFFA || 0)
+        : (modeKey === '1v1' ? p.wins1v1 : (modeKey === '2v2' ? p.wins2v2 : (p.winsFFA || 0)));
 
       const sorted = [...data.players].sort((a, b) => getElo(b) - getElo(a));
       const prevSorted = [...prevData.players].sort((a, b) => getElo(b) - getElo(a));
@@ -195,6 +218,7 @@ window.RankTab = (function () {
       .filter((pt) => {
         if (pt.playerId !== playerId) return false;
         const mMode = matchMap.get(pt.matchId)?.mode;
+        if (mode === 'overall') return Boolean(mMode);
         return mode === 'ffa' ? isFFAMode(mMode) : mMode === mode;
       })
       .sort((a, b) => (matchMap.get(a.matchId)?.timestamp || 0) - (matchMap.get(b.matchId)?.timestamp || 0));
@@ -204,12 +228,22 @@ window.RankTab = (function () {
     const favEntry = Object.entries(fCounts).sort((a, b) => b[1] - a[1])[0];
     const favName = favEntry ? (fighterMap.get(favEntry[0])?.name || '-') : '-';
 
-    const elo = mode === '1v1' ? player.elo1v1 : (mode === '2v2' ? player.elo2v2 : (player.eloFFA ?? 1200));
-    const games = mode === '1v1' ? player.games1v1 : (mode === '2v2' ? player.games2v2 : (player.gamesFFA || 0));
-    const wins = mode === '1v1' ? player.wins1v1 : (mode === '2v2' ? player.wins2v2 : (player.winsFFA || 0));
+    const elo = mode === 'overall'
+      ? EloEngine.calculateOverallElo(player)
+      : (mode === '1v1' ? player.elo1v1 : (mode === '2v2' ? player.elo2v2 : (player.eloFFA ?? 1200)));
+    const games = mode === 'overall'
+      ? (player.games1v1 || 0) + (player.games2v2 || 0) + (player.gamesFFA || 0)
+      : (mode === '1v1' ? player.games1v1 : (mode === '2v2' ? player.games2v2 : (player.gamesFFA || 0)));
+    const wins = mode === 'overall'
+      ? (player.wins1v1 || 0) + (player.wins2v2 || 0) + (player.winsFFA || 0)
+      : (mode === '1v1' ? player.wins1v1 : (mode === '2v2' ? player.wins2v2 : (player.winsFFA || 0)));
     const wr = games ? Math.round((wins / games) * 100) : 0;
+    const modeLabel = mode === 'overall' ? t('rankOverall') : mode;
+    const breakdownHTML = mode === 'overall'
+      ? `<div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">${esc(t('overallBreakdownLbl'))} 1v1: ${player.games1v1 ? `${player.elo1v1} (${player.games1v1})` : '—'} • 2v2: ${player.games2v2 ? `${player.elo2v2} (${player.games2v2})` : '—'} • FFA: ${player.gamesFFA ? `${player.eloFFA ?? 1200} (${player.gamesFFA})` : '—'}</div>`
+      : '';
 
-    document.getElementById('modal-title').textContent = t('profileTitle', { name: player.name, mode });
+    document.getElementById('modal-title').textContent = t('profileTitle', { name: player.name, mode: modeLabel });
     document.getElementById('modal-body').innerHTML = `
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
         ${UnmatchedAvatars.renderHTML(player.avatarId, 'av-lg')}
@@ -219,6 +253,7 @@ window.RankTab = (function () {
             ${formatProvisionalBadge(games)}
           </div>
           <div style="font-size:0.78rem;color:var(--muted);">${esc(t('favFighterLabel'))} <strong style="color:var(--text)">${esc(favName)}</strong></div>
+          ${breakdownHTML}
         </div>
       </div>
       <div class="stat-grid">
@@ -239,7 +274,23 @@ window.RankTab = (function () {
       </div>
     `;
 
-    const points = myParts.map((pt, i) => ({ label: t('chartMatch', { n: i + 1 }), value: pt.eloAfter }));
+    let points;
+    if (mode === 'overall') {
+      const tr = {
+        elo1v1: EloEngine.BASE_ELO, games1v1: 0,
+        elo2v2: EloEngine.BASE_ELO, games2v2: 0,
+        eloFFA: EloEngine.BASE_ELO, gamesFFA: 0
+      };
+      points = myParts.map((pt, i) => {
+        const mMode = matchMap.get(pt.matchId)?.mode;
+        if (mMode === '1v1') { tr.elo1v1 = pt.eloAfter; tr.games1v1 += 1; }
+        else if (mMode === '2v2') { tr.elo2v2 = pt.eloAfter; tr.games2v2 += 1; }
+        else if (isFFAMode(mMode)) { tr.eloFFA = pt.eloAfter; tr.gamesFFA += 1; }
+        return { label: t('chartMatch', { n: i + 1 }), value: EloEngine.calculateOverallElo(tr) };
+      });
+    } else {
+      points = myParts.map((pt, i) => ({ label: t('chartMatch', { n: i + 1 }), value: pt.eloAfter }));
+    }
     EloChart.renderSVG(document.getElementById('modal-chart'), points, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e8b954');
 
     document.getElementById('btn-save-player-name').addEventListener('click', async () => {

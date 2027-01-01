@@ -39,16 +39,16 @@
   function calculate1v1(ratingA, ratingB, winnerTeam, gamesA = 10, gamesB = 10) {
     assertFiniteNumber(ratingA, 'ratingA');
     assertFiniteNumber(ratingB, 'ratingB');
-    if (winnerTeam !== 1 && winnerTeam !== 2) {
-      throw new RangeError('winnerTeam must be 1 or 2');
+    if (winnerTeam !== 0 && winnerTeam !== 1 && winnerTeam !== 2) {
+      throw new RangeError('winnerTeam must be 0 (draw), 1, or 2');
     }
     const kA = getKFactor(gamesA);
     const kB = getKFactor(gamesB);
 
     const expA = expectedScore(ratingA, ratingB);
     const expB = 1 - expA;
-    const scoreA = winnerTeam === 1 ? 1 : 0;
-    const scoreB = winnerTeam === 2 ? 1 : 0;
+    const scoreA = winnerTeam === 0 ? 0.5 : (winnerTeam === 1 ? 1 : 0);
+    const scoreB = 1 - scoreA;
 
     const deltaA = Math.round(kA * (scoreA - expA));
     const deltaB = Math.round(kB * (scoreB - expB));
@@ -73,8 +73,8 @@
     assertFiniteNumber(playerB, 'playerB');
     assertFiniteNumber(fighterA, 'fighterA');
     assertFiniteNumber(fighterB, 'fighterB');
-    if (winnerTeam !== 1 && winnerTeam !== 2) {
-      throw new RangeError('winnerTeam must be 1 or 2');
+    if (winnerTeam !== 0 && winnerTeam !== 1 && winnerTeam !== 2) {
+      throw new RangeError('winnerTeam must be 0 (draw), 1, or 2');
     }
 
     const effA = effectiveRating(playerA, fighterA);
@@ -82,8 +82,8 @@
     const expA = expectedScore(effA, effB);
     const expB = 1 - expA;
 
-    const scoreA = winnerTeam === 1 ? 1 : 0;
-    const scoreB = winnerTeam === 2 ? 1 : 0;
+    const scoreA = winnerTeam === 0 ? 0.5 : (winnerTeam === 1 ? 1 : 0);
+    const scoreB = 1 - scoreA;
 
     const deltaA = Math.round(getKFactor(gamesA) * (scoreA - expA));
     const deltaB = Math.round(getKFactor(gamesB) * (scoreB - expB));
@@ -107,8 +107,8 @@
     assertFiniteNumber(playerB, 'playerB');
     assertFiniteNumber(fighterA, 'fighterA');
     assertFiniteNumber(fighterB, 'fighterB');
-    if (winnerTeam !== 1 && winnerTeam !== 2) {
-      throw new RangeError('winnerTeam must be 1 or 2');
+    if (winnerTeam !== 0 && winnerTeam !== 1 && winnerTeam !== 2) {
+      throw new RangeError('winnerTeam must be 0 (draw), 1, or 2');
     }
 
     const effA = effectiveRating(playerA, fighterA);
@@ -116,8 +116,8 @@
     const expA = expectedScore(effA, effB);
     const expB = 1 - expA;
 
-    const scoreA = winnerTeam === 1 ? 1 : 0;
-    const scoreB = winnerTeam === 2 ? 1 : 0;
+    const scoreA = winnerTeam === 0 ? 0.5 : (winnerTeam === 1 ? 1 : 0);
+    const scoreB = 1 - scoreA;
 
     const deltaA = Math.round(getKFactor(gamesFA) * (scoreA - expA));
     const deltaB = Math.round(getKFactor(gamesFB) * (scoreB - expB));
@@ -137,8 +137,8 @@
     if (!Array.isArray(team1Games) || !Array.isArray(team2Games) || team1Games.length !== 2 || team2Games.length !== 2) {
       throw new RangeError('2v2 requires exactly 2 gamesPlayed entries per team');
     }
-    if (winnerTeam !== 1 && winnerTeam !== 2) {
-      throw new RangeError('winnerTeam must be 1 or 2');
+    if (winnerTeam !== 0 && winnerTeam !== 1 && winnerTeam !== 2) {
+      throw new RangeError('winnerTeam must be 0 (draw), 1, or 2');
     }
 
     team1Ratings.forEach((r, idx) => assertFiniteNumber(r, `team1Ratings[${idx}]`));
@@ -149,8 +149,8 @@
 
     const exp1 = expectedScore(avg1, avg2);
     const exp2 = 1 - exp1;
-    const score1 = winnerTeam === 1 ? 1 : 0;
-    const score2 = winnerTeam === 2 ? 1 : 0;
+    const score1 = winnerTeam === 0 ? 0.5 : (winnerTeam === 1 ? 1 : 0);
+    const score2 = 1 - score1;
 
     const deltas1 = team1Games.map((g) => Math.round(getKFactor(g) * (score1 - exp1)));
     const deltas2 = team2Games.map((g) => Math.round(getKFactor(g) * (score2 - exp2)));
@@ -173,8 +173,8 @@
     if (!Array.isArray(t1Games) || !Array.isArray(t2Games) || t1Games.length !== 2 || t2Games.length !== 2) {
       throw new RangeError('2v2 requires exactly 2 gamesPlayed entries per team');
     }
-    if (winnerTeam !== 1 && winnerTeam !== 2) {
-      throw new RangeError('winnerTeam must be 1 or 2');
+    if (winnerTeam !== 0 && winnerTeam !== 1 && winnerTeam !== 2) {
+      throw new RangeError('winnerTeam must be 0 (draw), 1, or 2');
     }
 
     t1Players.forEach((r, idx) => assertFiniteNumber(r, `t1Players[${idx}]`));
@@ -187,8 +187,8 @@
 
     const exp1 = expectedScore(eff1, eff2);
     const exp2 = 1 - exp1;
-    const score1 = winnerTeam === 1 ? 1 : 0;
-    const score2 = winnerTeam === 2 ? 1 : 0;
+    const score1 = winnerTeam === 0 ? 0.5 : (winnerTeam === 1 ? 1 : 0);
+    const score2 = 1 - score1;
 
     const deltas1 = t1Games.map((g) => Math.round(getKFactor(g) * (score1 - exp1)));
     const deltas2 = t2Games.map((g) => Math.round(getKFactor(g) * (score2 - exp2)));
@@ -211,8 +211,8 @@
     if (!Array.isArray(t1FGames) || !Array.isArray(t2FGames) || t1FGames.length !== 2 || t2FGames.length !== 2) {
       throw new RangeError('2v2 requires exactly 2 gamesPlayed entries per team');
     }
-    if (winnerTeam !== 1 && winnerTeam !== 2) {
-      throw new RangeError('winnerTeam must be 1 or 2');
+    if (winnerTeam !== 0 && winnerTeam !== 1 && winnerTeam !== 2) {
+      throw new RangeError('winnerTeam must be 0 (draw), 1, or 2');
     }
 
     t1Players.forEach((r, idx) => assertFiniteNumber(r, `t1Players[${idx}]`));
@@ -225,8 +225,8 @@
 
     const exp1 = expectedScore(eff1, eff2);
     const exp2 = 1 - exp1;
-    const score1 = winnerTeam === 1 ? 1 : 0;
-    const score2 = winnerTeam === 2 ? 1 : 0;
+    const score1 = winnerTeam === 0 ? 0.5 : (winnerTeam === 1 ? 1 : 0);
+    const score2 = 1 - score1;
 
     const deltas1 = t1FGames.map((g) => Math.round(getKFactor(g) * (score1 - exp1)));
     const deltas2 = t2FGames.map((g) => Math.round(getKFactor(g) * (score2 - exp2)));
@@ -350,6 +350,18 @@
     return { newRatings, deltas };
   }
 
+  function calculateOverallElo({ elo1v1 = BASE_ELO, games1v1 = 0, elo2v2 = BASE_ELO, games2v2 = 0, eloFFA = BASE_ELO, gamesFFA = 0 } = {}) {
+    const g1 = Math.max(0, Number(games1v1) || 0);
+    const g2 = Math.max(0, Number(games2v2) || 0);
+    const g3 = Math.max(0, Number(gamesFFA) || 0);
+    const total = g1 + g2 + g3;
+    if (total === 0) return BASE_ELO;
+    const sum = (Number(elo1v1) || BASE_ELO) * g1 +
+      (Number(elo2v2) || BASE_ELO) * g2 +
+      (Number(eloFFA) || BASE_ELO) * g3;
+    return Math.round(sum / total);
+  }
+
   return {
     BASE_ELO,
     FIGHTER_WEIGHT,
@@ -364,6 +376,7 @@
     calculateFighterAdjusted2v2,
     calculateFFA,
     calculatePlayerAdjustedFFA,
-    calculateFighterAdjustedFFA
+    calculateFighterAdjustedFFA,
+    calculateOverallElo
   };
 }));

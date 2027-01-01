@@ -286,6 +286,18 @@ main.content-area {
   .segmented.segmented-4 { grid-template-columns: repeat(4, 1fr); }
 }
 
+.segmented.segmented-5 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+.segmented.segmented-5 button:last-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 640px) {
+  .segmented.segmented-5 { grid-template-columns: repeat(5, 1fr); }
+  .segmented.segmented-5 button:last-child { grid-column: auto; }
+}
+
 .segmented button {
   flex: 1;
   background: transparent;
@@ -2082,3 +2094,25 @@ body.timer-open {
   [dir="rtl"] .fight-intro:not(.is-ffa) .fi-0 { animation-name: fi-right; }
   [dir="rtl"] .fight-intro:not(.is-ffa) .fi-1 { animation-name: fi-left; }
 }
+
+/* Draw toggle & badge (v4.8) */
+.showdown-draw-row {
+  display: flex;
+  justify-content: center;
+  margin: -4px 0 12px;
+}
+.draw-toggle-btn.active {
+  background: rgba(232, 185, 84, 0.18);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.draw-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(232, 185, 84, 0.16);
+  border: 1px solid rgba(232, 185, 84, 0.45);
+  color: var(--accent);
+}
+.fi-go { direction: ltr; }

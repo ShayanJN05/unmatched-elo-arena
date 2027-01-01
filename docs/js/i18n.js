@@ -316,7 +316,12 @@ window.UnmatchedI18n = (function () {
       timerHistoryTimeUp: 'اتمام وقت',
       fightIntroAria: 'شروع نبرد (برای رد کردن کلیک کنید یا Escape بزنید)',
       fightIntroVs: 'VS',
-      fightIntroGo: 'نبرد!'
+      fightIntroGo: 'FIGHT',
+      drawBtn: 'تساوی (Draw)',
+      drawSelected: 'نتیجه: تساوی (Draw)',
+      drawBadge: 'تساوی',
+      rankOverall: 'کلی',
+      overallBreakdownLbl: 'ترکیب مودها:'
     },
     en: {
       brandSub: 'Elo Rankings & Battle Analytics',
@@ -631,7 +636,12 @@ window.UnmatchedI18n = (function () {
       timerHistoryTimeUp: 'Time Up',
       fightIntroAria: 'Match intro (click or press Escape to skip)',
       fightIntroVs: 'VS',
-      fightIntroGo: 'FIGHT!'
+      fightIntroGo: 'FIGHT',
+      drawBtn: 'Draw (Tie)',
+      drawSelected: 'Result: Draw (Tie)',
+      drawBadge: 'DRAW',
+      rankOverall: 'Overall',
+      overallBreakdownLbl: 'Mode Breakdown:'
     }
   };
 

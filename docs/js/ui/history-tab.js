@@ -118,10 +118,13 @@ window.HistoryTab = (function () {
 
       const modeBadge = match.mode === 'ffa3' ? '3P FFA' : (match.mode === 'ffa4' ? '4P FFA' : match.mode);
       const seasonTag = match.season ? `<span class="role-chip">${esc(match.season)}</span>` : '';
+      const drawTag = (!isFFAMode(match.mode) && match.winnerTeam === 0)
+        ? `<span class="draw-badge">${esc(t('drawBadge'))}</span>`
+        : '';
       return `
         <div class="match-card">
           <div class="match-meta">
-            <span class="inline-meta">${esc(modeBadge)} ${seasonTag} • ${icon('map', 'icon-xs')} ${esc(mapName)}</span>
+            <span class="inline-meta">${esc(modeBadge)} ${seasonTag} ${drawTag} • ${icon('map', 'icon-xs')} ${esc(mapName)}</span>
             <span>${esc(dateStr)}</span>
           </div>
           ${rowsHTML}

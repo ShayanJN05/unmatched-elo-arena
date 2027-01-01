@@ -444,7 +444,7 @@ window.LogTab = (function () {
     // 1v1 or 2v2 Split-Arena Face-Off!
     const is2v2 = state.mode === '2v2';
     const preview = computeTeamPreview(state);
-    saveBtn.disabled = state.winnerTeam !== 1 && state.winnerTeam !== 2;
+    saveBtn.disabled = state.winnerTeam !== 0 && state.winnerTeam !== 1 && state.winnerTeam !== 2;
 
     const renderHalf = (teamNum) => {
       const p1Key = `t${teamNum}p1`, f1Key = `t${teamNum}f1`;
@@ -513,15 +513,24 @@ window.LogTab = (function () {
       `;
     };
 
+    const hintText = state.winnerTeam === 0
+      ? t('drawSelected')
+      : (state.winnerTeam === 1 ? t('winTeam1') : (state.winnerTeam === 2 ? t('winTeam2') : t('tapToPickWinner')));
+
     stage.innerHTML = `
       <div class="showdown-hint">
-        ${icon('crown', 'icon-sm')}
-        <span>${esc(state.winnerTeam ? (state.winnerTeam === 1 ? t('winTeam1') : t('winTeam2')) : t('tapToPickWinner'))}</span>
+        ${icon(state.winnerTeam === 0 ? 'scale' : 'crown', 'icon-sm')}
+        <span>${esc(hintText)}</span>
       </div>
       <div class="showdown-split">
         ${renderHalf(1)}
         <button type="button" class="vs-medallion" id="btn-swap-sides" title="${esc(t('swapSidesTitle'))}" aria-label="${esc(t('swapSidesTitle'))}">VS</button>
         ${renderHalf(2)}
+      </div>
+      <div class="showdown-draw-row">
+        <button type="button" class="btn btn-secondary btn-sm draw-toggle-btn ${state.winnerTeam === 0 ? 'active' : ''}" id="btn-select-draw" aria-pressed="${state.winnerTeam === 0}">
+          ${icon('scale', 'icon-xs')}<span>${esc(t('drawBtn'))}</span>
+        </button>
       </div>
     `;
 
@@ -578,6 +587,13 @@ window.LogTab = (function () {
       });
     });
 
+    // Clicking Draw button toggles draw result (winnerTeam = 0)
+    document.getElementById('btn-select-draw')?.addEventListener('click', () => {
+      state.winnerTeam = state.winnerTeam === 0 ? null : 0;
+      haptic('tap');
+      renderShowdown(state, { goToAddPlayer });
+    });
+
     // Clicking VS medallion swaps both sides (players + fighters + winner)
     document.getElementById('btn-swap-sides')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -627,7 +643,7 @@ window.LogTab = (function () {
         if (t1[1]) { state.log.t1p2 = t1[1].playerId; state.log.t1f2 = t1[1].fighterId; }
         if (t2[1]) { state.log.t2p2 = t2[1].playerId; state.log.t2f2 = t2[1].fighterId; }
       }
-      state.winnerTeam = match.winnerTeam || null;
+      state.winnerTeam = match.winnerTeam ?? null;
     }
 
     renderShowdown(state, { goToAddPlayer });
@@ -764,7 +780,7 @@ window.LogTab = (function () {
           notes: notesVal
         };
       } else {
-        if (state.winnerTeam !== 1 && state.winnerTeam !== 2) {
+        if (state.winnerTeam !== 0 && state.winnerTeam !== 1 && state.winnerTeam !== 2) {
           return toast(t('pickWinnerFirst'), true);
         }
         const team1 = [{ playerId: state.log.t1p1, fighterId: state.log.t1f1 }];

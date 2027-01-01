@@ -96,5 +96,25 @@ assert.throws(() => Elo.calculateFighterAdjustedFFA([
   { playerRating: 1200, fighterRating: 1200, placement: 2 }
 ]), RangeError);
 
-console.log('✅ All Elo (1v1, 2v2, FFA, Fighter-Adjusted Player & Fighter, boundaries & validation) tests passed!');
+// 12. Draw (winnerTeam = 0) tests for 1v1 & 2v2
+const drawEq = Elo.calculate1v1(1200, 1200, 0, 15, 15);
+assert.strictEqual(drawEq.deltaA, 0);
+assert.strictEqual(drawEq.deltaB, 0);
+
+const drawUpset = Elo.calculatePlayerAdjusted1v1(1100, 1300, 1200, 1200, 0, 15, 15);
+assert.ok(drawUpset.deltaA > 0 && drawUpset.deltaB < 0, 'Lower-rated player drawing higher-rated player should gain Elo');
+
+const draw2v2 = Elo.calculatePlayerAdjusted2v2([1200, 1200], [1200, 1200], [1200, 1200], [1200, 1200], 0, [15, 15], [15, 15]);
+assert.deepStrictEqual(draw2v2.deltas1, [0, 0]);
+assert.deepStrictEqual(draw2v2.deltas2, [0, 0]);
+
+const drawF2v2 = Elo.calculateFighterAdjusted2v2([1200, 1200], [1200, 1200], [1100, 1100], [1300, 1300], 0, [15, 15], [15, 15]);
+assert.ok(drawF2v2.deltas1[0] > 0 && drawF2v2.deltas2[0] < 0);
+
+// 13. Weighted Overall Elo across modes (display-only)
+assert.strictEqual(Elo.calculateOverallElo({ elo1v1: 1300, games1v1: 0, elo2v2: 1200, games2v2: 0, eloFFA: 1100, gamesFFA: 0 }), 1200);
+assert.strictEqual(Elo.calculateOverallElo({ elo1v1: 1300, games1v1: 20, elo2v2: 1200, games2v2: 10, eloFFA: 1200, gamesFFA: 0 }), 1267);
+assert.strictEqual(Elo.calculateOverallElo({ elo1v1: 1300, games1v1: 10, elo2v2: 1200, games2v2: 10, eloFFA: 1100, gamesFFA: 10 }), 1200);
+
+console.log('✅ All Elo (1v1, 2v2, FFA, Draws, Overall, Fighter-Adjusted Player & Fighter, boundaries & validation) tests passed!');
 

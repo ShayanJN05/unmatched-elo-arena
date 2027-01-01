@@ -174,6 +174,20 @@ globalThis.SEED_DATA = {
   assert.strictEqual(resurrectRes.updatedMatches, 0);
   assert.strictEqual((await DB.exportAll()).matches.filter((m) => !m.deletedAt).length, 1);
 
+  // 7b. Record & delete a 1v1 draw (winnerTeam = 0)
+  const drawRec = await DB.recordMatch({
+    mode: '1v1',
+    mapId: 'm_soho',
+    winnerTeam: 0,
+    season: 'S1',
+    team1: [{ playerId: p1.id, fighterId: 'f_achilles' }],
+    team2: [{ playerId: p2.id, fighterId: 'f_geralt' }],
+    notes: 'Draw game'
+  });
+  assert.strictEqual(drawRec.match.winnerTeam, 0);
+  assert.strictEqual(drawRec.participants.every((pt) => pt.isWinner === false), true);
+  await DB.deleteMatch(drawRec.match.id);
+
   // 8. Delete remaining match restores base Elo
   await DB.deleteMatch(rec.match.id);
   const resetPlayers = await DB.getAll('players');

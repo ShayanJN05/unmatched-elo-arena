@@ -1,6 +1,6 @@
 {
   "name": "unmatched-elo-tracker",
-  "version": "4.4.0",
+  "version": "4.9.1",
   "description": "Bilingual (FA/EN) Offline-first Unmatched Board Game Elo (1v1, 2v2, 3P/4P FFA), Draft & Randomizer PWA / Capacitor Android App",
   "license": "MIT",
   "scripts": {

@@ -287,7 +287,7 @@
 
     // 1v1 or 2v2
     const expectedTeamSize = mode === '2v2' ? 2 : 1;
-    if (winnerTeam !== 1 && winnerTeam !== 2) {
+    if (winnerTeam !== 0 && winnerTeam !== 1 && winnerTeam !== 2) {
       throw new Error(`Invalid winnerTeam for ${mode}: ${winnerTeam}`);
     }
     if (!Array.isArray(team1) || !Array.isArray(team2) || team1.length !== expectedTeamSize || team2.length !== expectedTeamSize) {
@@ -381,7 +381,7 @@
           if (strict) throw new Error(`Invalid 1v1 participants for match ${match.id}`);
           continue;
         }
-        if (match.winnerTeam !== 1 && match.winnerTeam !== 2) {
+        if (match.winnerTeam !== 0 && match.winnerTeam !== 1 && match.winnerTeam !== 2) {
           if (strict) throw new Error(`Invalid winnerTeam for 1v1 match ${match.id}`);
           continue;
         }
@@ -441,7 +441,7 @@
           if (strict) throw new Error(`Invalid 2v2 participants for match ${match.id}`);
           continue;
         }
-        if (match.winnerTeam !== 1 && match.winnerTeam !== 2) {
+        if (match.winnerTeam !== 0 && match.winnerTeam !== 1 && match.winnerTeam !== 2) {
           if (strict) throw new Error(`Invalid winnerTeam for 2v2 match ${match.id}`);
           continue;
         }
