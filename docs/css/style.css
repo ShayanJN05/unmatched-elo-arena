@@ -2082,4 +2082,3 @@ body.timer-open {
   [dir="rtl"] .fight-intro:not(.is-ffa) .fi-0 { animation-name: fi-right; }
   [dir="rtl"] .fight-intro:not(.is-ffa) .fi-1 { animation-name: fi-left; }
 }
-.fi-go { direction: ltr; }

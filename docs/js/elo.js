@@ -204,12 +204,22 @@
   }
 
   function calculateFighterAdjusted2v2(t1Players, t2Players, t1Fighters, t2Fighters, winnerTeam, t1FGames = [10, 10], t2FGames = [10, 10]) {
-    if (t1Players.length !== 2 || t2Players.length !== 2 || t1Fighters.length !== 2 || t2Fighters.length !== 2) {
+    if (!Array.isArray(t1Players) || !Array.isArray(t2Players) || !Array.isArray(t1Fighters) || !Array.isArray(t2Fighters) ||
+        t1Players.length !== 2 || t2Players.length !== 2 || t1Fighters.length !== 2 || t2Fighters.length !== 2) {
       throw new RangeError('2v2 requires exactly 2 entries per team');
+    }
+    if (!Array.isArray(t1FGames) || !Array.isArray(t2FGames) || t1FGames.length !== 2 || t2FGames.length !== 2) {
+      throw new RangeError('2v2 requires exactly 2 gamesPlayed entries per team');
     }
     if (winnerTeam !== 1 && winnerTeam !== 2) {
       throw new RangeError('winnerTeam must be 1 or 2');
     }
+
+    t1Players.forEach((r, idx) => assertFiniteNumber(r, `t1Players[${idx}]`));
+    t2Players.forEach((r, idx) => assertFiniteNumber(r, `t2Players[${idx}]`));
+    t1Fighters.forEach((r, idx) => assertFiniteNumber(r, `t1Fighters[${idx}]`));
+    t2Fighters.forEach((r, idx) => assertFiniteNumber(r, `t2Fighters[${idx}]`));
+
     const eff1 = effectiveRating((t1Players[0] + t1Players[1]) / 2, (t1Fighters[0] + t1Fighters[1]) / 2);
     const eff2 = effectiveRating((t2Players[0] + t2Players[1]) / 2, (t2Fighters[0] + t2Fighters[1]) / 2);
 
@@ -310,9 +320,16 @@
     }
     const n = entries.length;
     const effRatings = entries.map((e, idx) => {
+      if (!e || typeof e !== 'object') {
+        throw new TypeError(`Invalid entry at index ${idx}`);
+      }
       assertFiniteNumber(e.playerRating, `entries[${idx}].playerRating`);
       assertFiniteNumber(e.fighterRating, `entries[${idx}].fighterRating`);
       assertFiniteNumber(e.placement, `entries[${idx}].placement`);
+      if (e.placement < 1) {
+        throw new RangeError(`placement must be >= 1 at index ${idx}`);
+      }
+      getKFactor(e.fighterGames ?? 0);
       return effectiveRating(e.playerRating, e.fighterRating);
     });
 

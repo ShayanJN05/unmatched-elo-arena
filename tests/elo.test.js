@@ -86,5 +86,15 @@ const ffaAdj = Elo.calculatePlayerAdjustedFFA([
 ]);
 assert.ok(ffaAdj.deltas[0] > 14, 'Underdog fighter winning FFA should earn bonus player Elo');
 
+// 11. Validation parity for calculateFighterAdjusted2v2 & calculateFighterAdjustedFFA
+assert.throws(() => Elo.calculateFighterAdjusted2v2('bad', [1200, 1200], [1200, 1200], [1200, 1200], 1), RangeError);
+assert.throws(() => Elo.calculateFighterAdjusted2v2([1200, 1200], [1200, 1200], [1200, 1200], [1200, 1200], 1, [10], [10, 10]), RangeError);
+assert.throws(() => Elo.calculateFighterAdjusted2v2([1200, NaN], [1200, 1200], [1200, 1200], [1200, 1200], 1), TypeError);
+assert.throws(() => Elo.calculateFighterAdjustedFFA([null, { playerRating: 1200, fighterRating: 1200, placement: 2 }]), TypeError);
+assert.throws(() => Elo.calculateFighterAdjustedFFA([
+  { playerRating: 1200, fighterRating: 1200, placement: 0 },
+  { playerRating: 1200, fighterRating: 1200, placement: 2 }
+]), RangeError);
+
 console.log('✅ All Elo (1v1, 2v2, FFA, Fighter-Adjusted Player & Fighter, boundaries & validation) tests passed!');
 

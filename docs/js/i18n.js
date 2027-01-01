@@ -313,7 +313,10 @@ window.UnmatchedI18n = (function () {
       timerClearAttached: 'حذف زمان',
       timerReturnedToast: 'زمان بازی ثبت شد — حالا برنده را انتخاب و ذخیره کنید.',
       timerHistoryTotal: 'مدت بازی: {t}',
-      timerHistoryTimeUp: 'اتمام وقت'
+      timerHistoryTimeUp: 'اتمام وقت',
+      fightIntroAria: 'شروع نبرد (برای رد کردن کلیک کنید یا Escape بزنید)',
+      fightIntroVs: 'VS',
+      fightIntroGo: 'نبرد!'
     },
     en: {
       brandSub: 'Elo Rankings & Battle Analytics',
@@ -625,7 +628,10 @@ window.UnmatchedI18n = (function () {
       timerClearAttached: 'Clear Times',
       timerReturnedToast: 'Match times captured — now pick the winner and save.',
       timerHistoryTotal: 'Duration: {t}',
-      timerHistoryTimeUp: 'Time Up'
+      timerHistoryTimeUp: 'Time Up',
+      fightIntroAria: 'Match intro (click or press Escape to skip)',
+      fightIntroVs: 'VS',
+      fightIntroGo: 'FIGHT!'
     }
   };
 
