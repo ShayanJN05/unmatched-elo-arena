@@ -1,5 +1,5 @@
 window.LogTab = (function () {
-  const { esc, t, icon, isFFAMode, getFFACount, toast, haptic, sound, savePrefs, getRecentFighterIds, renderEmptyState } = ArenaUtils;
+  const { esc, t, icon, isFFAMode, getFFACount, toast, haptic, sound, savePrefs, formatDuration, getRecentFighterIds, renderEmptyState } = ArenaUtils;
   let isSaving = false;
 
   function ensureSelections(state) {
@@ -283,6 +283,40 @@ window.LogTab = (function () {
       document.getElementById('post-match-summary').textContent = state.lastSavedMatch.summary;
     } else {
       postBar.classList.add('hidden');
+    }
+
+    // Attached Timer summary bar
+    const timerBar = document.getElementById('timer-attached-bar');
+    const timerBtn = document.getElementById('btn-start-timer');
+    if (timerBar) {
+      if (state.pendingTiming) {
+        const tm = state.pendingTiming;
+        const sideChips = (tm.sides || []).map((sd) =>
+          `<span class="timer-chip-item">${esc(sd.label)}: <strong dir="ltr">${formatDuration(sd.totalMs)}</strong></span>`
+        ).join('');
+        timerBar.classList.remove('hidden');
+        timerBar.innerHTML = `
+          <div class="timer-attached-info">
+            <span class="inline-meta" style="color:var(--accent);font-weight:800;">
+              ${icon('timer', 'icon-xs')}
+              <span>${esc(t('timerAttachedTitle'))} — <strong dir="ltr">${formatDuration(tm.totalMs)}</strong></span>
+              ${tm.timedOut ? `<span class="prov-badge" style="color:#fca5a5;border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.14);">${esc(t('timerHistoryTimeUp'))}</span>` : ''}
+            </span>
+            <div class="timer-attached-sides">${sideChips}</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-timing">${icon('close', 'icon-xs')}<span>${esc(t('timerClearAttached'))}</span></button>
+        `;
+        timerBar.querySelector('#btn-clear-timing')?.addEventListener('click', () => {
+          state.pendingTiming = null;
+          renderShowdown(state, { goToAddPlayer });
+        });
+      } else {
+        timerBar.classList.add('hidden');
+        timerBar.innerHTML = '';
+      }
+    }
+    if (timerBtn) {
+      timerBtn.disabled = state.players.length < UnmatchedDraft.getPlayerCount(state.mode) || Boolean(state.editingMatchId);
     }
 
     const neededPlayers = UnmatchedDraft.getPlayerCount(state.mode);
@@ -644,14 +678,26 @@ window.LogTab = (function () {
         btn.classList.add('active');
         state.mode = btn.dataset.mode;
         state.winnerTeam = null;
+        state.pendingTiming = null;
         savePrefs({ lastMode: state.mode });
         renderShowdown(state, { goToAddPlayer });
+      });
+    });
+
+    document.getElementById('btn-start-timer')?.addEventListener('click', () => {
+      MatchTimer.openSetup(state, {
+        onFinish: (timingData) => {
+          state.pendingTiming = timingData;
+          renderShowdown(state, { goToAddPlayer });
+          toast(t('timerReturnedToast'));
+        }
       });
     });
 
     document.getElementById('btn-cancel-edit').addEventListener('click', () => {
       state.editingMatchId = null;
       state.winnerTeam = null;
+      state.pendingTiming = null;
       document.getElementById('match-notes').value = '';
       renderShowdown(state, { goToAddPlayer });
     });
@@ -714,6 +760,7 @@ window.LogTab = (function () {
           firstPlayerTeam: firstVal ? Number(firstVal) : null,
           ffaEntries,
           season: seasonVal,
+          timing: state.pendingTiming || null,
           notes: notesVal
         };
       } else {
@@ -739,6 +786,7 @@ window.LogTab = (function () {
           team1,
           team2,
           season: seasonVal,
+          timing: state.pendingTiming || null,
           notes: notesVal
         };
       }
@@ -758,6 +806,7 @@ window.LogTab = (function () {
 
         document.getElementById('match-notes').value = '';
         state.winnerTeam = null;
+        state.pendingTiming = null;
         if (isFFAMode(state.mode)) state.log.ffa.forEach((s) => { s.placement = null; });
 
         await refreshState();

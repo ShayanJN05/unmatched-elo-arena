@@ -93,7 +93,10 @@
         <!-- Visual Split-Arena Face-Off Stage -->
         <div id="showdown-stage"></div>
 
-        <!-- Compact Map Bar + Save Action -->
+        <!-- Attached Timer Summary (appears after finishing a timed match) -->
+        <div id="timer-attached-bar" class="timer-attached-bar hidden"></div>
+
+        <!-- Compact Map Bar + Timer & Save Actions -->
         <div class="showdown-footer-bar">
           <div class="map-inline-pill">
             <span data-icon="map"></span>
@@ -101,10 +104,16 @@
             <select id="match-map"></select>
           </div>
 
-          <button type="button" class="btn btn-primary showdown-save-btn" id="btn-save-match" disabled>
-            <span data-icon="swords"></span>
-            <span data-i18n="saveMatchBtn">ثبت نتیجه</span>
-          </button>
+          <div class="showdown-action-group">
+            <button type="button" class="btn btn-secondary showdown-timer-btn" id="btn-start-timer">
+              <span data-icon="timer"></span>
+              <span data-i18n="startWithTimerBtn">شروع بازی با تایمر</span>
+            </button>
+            <button type="button" class="btn btn-primary showdown-save-btn" id="btn-save-match" disabled>
+              <span data-icon="swords"></span>
+              <span data-i18n="saveMatchBtn">ثبت نتیجه</span>
+            </button>
+          </div>
         </div>
 
         <!-- Collapsible Extra Match Details -->
@@ -391,6 +400,9 @@
     </div>
   </div>
 
+  <!-- Full-Screen Match Timer Overlay -->
+  <div id="timer-overlay" class="timer-overlay hidden" role="dialog" aria-modal="true"></div>
+
   <!-- Mobile Bottom Navigation (4 clean tabs) -->
   <nav class="bottom-nav" aria-label="Bottom Navigation">
     <button type="button" class="nav-btn active" data-tab="tab-log">
@@ -421,6 +433,7 @@
   <script src="./js/db.js"></script>
   <script src="./js/chart.js"></script>
   <script src="./js/ui/utils.js"></script>
+  <script src="./js/ui/timer-overlay.js"></script>
   <script src="./js/ui/log-tab.js"></script>
   <script src="./js/ui/draft-tab.js"></script>
   <script src="./js/ui/rank-tab.js"></script>

@@ -59,15 +59,27 @@ globalThis.SEED_DATA = {
   assert.strictEqual(badWinnerRejected, true, 'recordMatch must reject invalid winnerTeam');
 
   // 3. Record & edit match with updatedAt
+  const sampleTiming = {
+    totalMs: 1200000,
+    timeLimitSec: 1500,
+    timedOut: false,
+    turns: 14,
+    sides: [
+      { team: 1, label: 'Alice', playerIds: [p1.id], totalMs: 650000, eliminated: false },
+      { team: 2, label: 'Bob', playerIds: [p2.id], totalMs: 550000, eliminated: false }
+    ]
+  };
   const rec = await DB.recordMatch({
     mode: '1v1',
     mapId: 'm_soho',
     winnerTeam: 1,
     season: 'S1',
+    timing: sampleTiming,
     team1: [{ playerId: p1.id, fighterId: 'f_achilles' }],
     team2: [{ playerId: p2.id, fighterId: 'f_geralt' }],
     notes: 'First game'
   });
+  assert.strictEqual(rec.match.timing.totalMs, 1200000);
 
   let players = await DB.getAll('players');
   assert.ok(players.find((p) => p.id === p1.id).elo1v1 > 1200);

@@ -664,7 +664,7 @@
     return parts;
   }
 
-  async function recordMatch({ mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '', season = 'S1', timestamp = null, updatedAt = null, skipRecalc = false }) {
+  async function recordMatch({ mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '', season = 'S1', timing = null, timestamp = null, updatedAt = null, skipRecalc = false }) {
     const ts = timestamp ?? Date.now();
     const [players, fighters] = await Promise.all([getAll('players'), getAll('fighters')]);
     validateMatchPayload(
@@ -683,6 +683,7 @@
       timestamp: ts,
       updatedAt: updatedAt ?? ts,
       deletedAt: null,
+      timing: timing || null,
       notes: String(notes || '').trim()
     };
 
@@ -706,7 +707,7 @@
     return { match, participants: updatedParts };
   }
 
-  async function updateMatch(matchId, { mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '', season = 'S1' }) {
+  async function updateMatch(matchId, { mode, mapId, firstPlayerTeam, winnerTeam = null, team1 = [], team2 = [], ffaEntries = [], notes = '', season = 'S1', timing = undefined }) {
     const [matches, allParts, players, fighters] = await Promise.all([
       getAll('matches'),
       getAll('participants'),
@@ -732,6 +733,7 @@
       season: String(season || 'S1').trim() || 'S1',
       updatedAt: now,
       deletedAt: null,
+      timing: timing || null,
       notes: String(notes || '').trim()
     };
     const newParts = buildParticipants(matchId, { mode, winnerTeam, team1, team2, ffaEntries });

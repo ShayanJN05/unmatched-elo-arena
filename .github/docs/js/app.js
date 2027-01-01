@@ -15,6 +15,7 @@
     editingMatchId: null,
     lastSavedMatch: null,
     celebrating: null,
+    pendingTiming: null,
     selectedNewAvatar: 'av_geralt',
     activeThemeId: 'default',
     log: {

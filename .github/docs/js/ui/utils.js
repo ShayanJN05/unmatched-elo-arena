@@ -122,6 +122,8 @@ window.ArenaUtils = (function () {
         pick: 14,
         winner: 20,
         ban: [30, 35, 30],
+        warn: [40, 50, 40],
+        timeup: [80, 60, 80, 60, 120],
         success: [15, 45, 25]
       };
       const pattern = patterns[type] ?? patterns.tap;
@@ -155,7 +157,16 @@ window.ArenaUtils = (function () {
       const raw = localStorage.getItem(PREFS_KEY);
       return raw ? JSON.parse(raw) : {};
     } catch (_) {
-      return {};
+      function formatDuration(ms) {
+    const totalSec = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+  }
+
+  return {};
     }
   }
 
@@ -236,6 +247,40 @@ window.ArenaUtils = (function () {
             osc.start(start);
             osc.stop(start + 0.23);
           });
+          return;
+        }
+
+        if (type === 'warn') {
+          [660, 880].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const start = now + idx * 0.12;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.11, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.1);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.11);
+          });
+          return;
+        }
+
+        if (type === 'timeup') {
+          [520, 440, 360].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const start = now + idx * 0.16;
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.16, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.16);
+          });
         }
       } catch (_) {}
     }
@@ -298,6 +343,7 @@ window.ArenaUtils = (function () {
     savePrefs,
     sound,
     wakeLock,
+    formatDuration,
     exportJsonFile
   };
 })();
