@@ -2071,3 +2071,11 @@ body.timer-open {
 /* top row keeps its names at the top, clear of VS */
 .fight-intro:not(.is-ffa) .fi-0 .fi-name, .fight-intro.is-ffa :is(.fi-0, .fi-1) .fi-name { top: 16px; bottom: auto; }
 .fight-intro:not(.is-ffa) .fi-0::after, .fight-intro.is-ffa :is(.fi-0, .fi-1)::after { background: linear-gradient(rgba(0,0,0,.8), transparent 40%), linear-gradient(120deg, var(--c), transparent 45%); }
+/* wide screens: the two sides stand next to each other, so the art is not cut to a thin strip */
+@media (orientation: landscape) {
+  .fight-intro:not(.is-ffa) .fi-stage { grid-template-rows: 1fr; grid-template-columns: 1fr 1fr; }
+  .fight-intro:not(.is-ffa) .fi-0 .fi-name { top: auto; bottom: 16px; }
+  .fight-intro:not(.is-ffa) .fi-0::after { background: linear-gradient(transparent 40%, rgba(0,0,0,.85)), linear-gradient(120deg, var(--c), transparent 45%); }
+  [dir="rtl"] .fight-intro:not(.is-ffa) .fi-0 { animation-name: fi-right; }
+  [dir="rtl"] .fight-intro:not(.is-ffa) .fi-1 { animation-name: fi-left; }
+}
