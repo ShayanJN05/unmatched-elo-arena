@@ -2020,6 +2020,8 @@ body.timer-open {
 .picker-fcard-icon:has(.fighter-art), .draft-fcard-icon:has(.fighter-art) { width: 64px; height: 64px; margin-inline: auto; }
 .draft-fcard-icon .fighter-art { width: 64px; height: 64px; }
 .timer-active-emblem:has(.fighter-art) { width: 72px; height: 72px; }
+.fighter-crest-badge { overflow: hidden; }
+.fighter-crest-badge .fighter-art { width: 100%; height: 100%; border-radius: 0; }
 
 /* Fight intro */
 .fight-intro { position: fixed; inset: 0; z-index: 10000; overflow: hidden; background: #050408; color: #fff; text-align: center; cursor: pointer; animation: fi-out .4s 3.9s ease-in forwards; }
@@ -2038,6 +2040,7 @@ body.timer-open {
 .fight-intro.is-ffa .fi-panel.fi-2 { animation-name: fi-left; }
 .fight-intro.is-ffa .fi-panel.fi-3 { animation-name: fi-right; }
 .fight-intro.is-ffa .fi-name strong { font-size: 1.1rem; }
+.fight-intro.is-ffa .fi-panel:last-child:nth-child(3) { grid-column: 1 / -1; }
 .fi-slash, .fi-vs, .fi-ring, .fi-sparks, .fi-go { position: absolute; top: 50%; left: 50%; pointer-events: none; }
 .fi-slash { width: 160vmax; height: 10px; background: linear-gradient(90deg, transparent, #fff, #ffd76a, #fff, transparent); box-shadow: 0 0 30px 8px #ffb52e; animation: fi-slash .45s 1.15s ease-out both; }
 .fi-vs { font: italic 900 clamp(5rem, 28vw, 9rem)/1 sans-serif; color: #ffd76a; -webkit-text-stroke: 3px #1a0d00; text-shadow: 0 0 35px #ff7a18, 0 8px 0 #7a2d00; animation: fi-slam .5s 1.35s cubic-bezier(.2,1.5,.4,1) both, fi-pulse .7s 1.9s ease-in-out infinite alternate; }

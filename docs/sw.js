@@ -1,4 +1,4 @@
-const CACHE_NAME = 'unmatched-elo-v4.7.2';
+const CACHE_NAME = 'unmatched-elo-v4.7.3';
 const ASSETS = [
   './',
   './index.html',
@@ -74,7 +74,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.includes('/icons/') || url.pathname.includes('/fonts/')) {
+  if (url.pathname.includes('/icons/') || url.pathname.includes('/fonts/') || url.pathname.includes('/img/')) {
     event.respondWith(
       caches.match(req).then((cached) =>
         cached || fetch(req).then((res) => {

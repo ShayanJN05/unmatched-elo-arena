@@ -97,7 +97,7 @@ window.RankTab = (function () {
                 <span class="rank-num ${topClass}">${idx + 1}</span>
                 ${renderMoveBadge(moves.get(f.id) || 0)}
               </div>
-              <div class="fighter-crest-badge" style="--item-accent:${theme.primary}">${theme.emblem}</div>
+              <div class="fighter-crest-badge" style="--item-accent:${theme.primary}">${FighterArt.html(f.id, theme.emblem)}</div>
               <div class="rank-info">
                 <div class="rank-name">
                   <span>${esc(f.name)}</span>
@@ -287,7 +287,7 @@ window.RankTab = (function () {
     document.getElementById('modal-body').innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:12px;border-radius:12px;background:linear-gradient(135deg, ${theme.surface2Tint}, ${theme.bgTint});border:1px solid ${theme.primary};">
         <div style="display:flex;align-items:center;gap:12px;">
-          <div class="fighter-crest-badge" style="--item-accent:${theme.accent};width:48px;height:48px;">${theme.emblem}</div>
+          <div class="fighter-crest-badge" style="--item-accent:${theme.accent};width:48px;height:48px;">${FighterArt.html(fighter.id, theme.emblem)}</div>
           <div>
             <div style="font-weight:900;font-size:1.05rem;">${esc(fighter.name)} ${formatProvisionalBadge(fighter.games)}</div>
             <div style="font-size:0.76rem;color:var(--muted);">${esc(fighter.setName)} • ${esc(UnmatchedThemes.getSubtitle(theme))}</div>

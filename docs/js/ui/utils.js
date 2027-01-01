@@ -157,16 +157,7 @@ window.ArenaUtils = (function () {
       const raw = localStorage.getItem(PREFS_KEY);
       return raw ? JSON.parse(raw) : {};
     } catch (_) {
-      function formatDuration(ms) {
-    const totalSec = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
-    const hrs = Math.floor(totalSec / 3600);
-    const mins = Math.floor((totalSec % 3600) / 60);
-    const secs = totalSec % 60;
-    const pad = (n) => String(n).padStart(2, '0');
-    return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
-  }
-
-  return {};
+      return {};
     }
   }
 
