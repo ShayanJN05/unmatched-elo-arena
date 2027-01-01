@@ -2010,3 +2010,13 @@ body.timer-open {
   padding: 4px 8px !important;
   font-size: 0.7rem !important;
 }
+
+/* Fighter pictures */
+.fighter-art { display: block; object-fit: cover; border-radius: 12px; }
+.fighter-hero-emblem .fighter-art { width: 96px; height: 96px; margin: 0 auto; border: 2px solid var(--half-accent); }
+.picker-fcard-icon .fighter-art { width: 64px; height: 64px; margin: 0 auto; }
+.timer-active-emblem .fighter-art { width: 72px; height: 72px; }
+.fighter-hero-emblem:has(.fighter-art) { width: 96px; height: 96px; }
+.picker-fcard-icon:has(.fighter-art), .draft-fcard-icon:has(.fighter-art) { width: 64px; height: 64px; margin-inline: auto; }
+.draft-fcard-icon .fighter-art { width: 64px; height: 64px; }
+.timer-active-emblem:has(.fighter-art) { width: 72px; height: 72px; }

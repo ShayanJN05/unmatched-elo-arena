@@ -1,4 +1,4 @@
-const CACHE_NAME = 'unmatched-elo-v4.4.0';
+const CACHE_NAME = 'unmatched-elo-v4.5.0';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const ASSETS = [
   './js/themes.js',
   './js/avatars.js',
   './js/draft.js',
+  './js/fighter-art.js',
   './js/db.js',
   './js/chart.js',
   './js/ui/utils.js',
@@ -26,7 +27,24 @@ const ASSETS = [
   './icons/icon-512.png'
 ];
 const OPTIONAL_ASSETS = [
-  './fonts/Vazirmatn-VF.woff2'
+  './fonts/Vazirmatn-VF.woff2',
+  './img/fighters/f_achilles.webp',
+  './img/fighters/f_blackbeard.webp',
+  './img/fighters/f_bloody_mary.webp',
+  './img/fighters/f_chupacabra.webp',
+  './img/fighters/f_ciri.webp',
+  './img/fighters/f_dracula.webp',
+  './img/fighters/f_geralt.webp',
+  './img/fighters/f_invisible_man.webp',
+  './img/fighters/f_jekyll_hyde.webp',
+  './img/fighters/f_leshen.webp',
+  './img/fighters/f_loki.webp',
+  './img/fighters/f_oda_nobunaga.webp',
+  './img/fighters/f_pandora.webp',
+  './img/fighters/f_sherlock.webp',
+  './img/fighters/f_sun_wukong.webp',
+  './img/fighters/f_tomoe_gozen.webp',
+  './img/fighters/f_yennenga.webp'
 ];
 
 self.addEventListener('install', (event) => {

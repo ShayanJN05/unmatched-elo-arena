@@ -327,6 +327,14 @@ window.ArenaUtils = (function () {
     }
   };
 
+  function formatDuration(ms) {
+    const sec = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+    const pad = (n) => String(n).padStart(2, '0');
+    const h = Math.floor(sec / 3600);
+    const mmss = `${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`;
+    return h ? `${h}:${mmss}` : mmss;
+  }
+
   return {
     esc,
     t,

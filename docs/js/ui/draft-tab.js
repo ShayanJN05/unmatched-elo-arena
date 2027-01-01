@@ -34,7 +34,7 @@ window.DraftTab = (function () {
       <button type="button" class="draft-fcard ${extraClass}" ${disabled ? 'disabled' : ''} ${dataAttrs}
         style="--f-accent:${th.accent};--f-bg:${th.bgTint};--f-surface:${th.surface2Tint};--f-border:${th.borderTint};--f-glow:${th.glow};">
         ${tagHTML}
-        <div class="draft-fcard-icon">${th.emblem}</div>
+        <div class="draft-fcard-icon">${FighterArt.html(fighter.id, th.emblem)}</div>
         <div class="draft-fcard-name">${esc(fighter.name)}</div>
         <div class="draft-fcard-sub">Elo ${esc(fighter.elo)} • ${esc(fighter.role)}</div>
       </button>

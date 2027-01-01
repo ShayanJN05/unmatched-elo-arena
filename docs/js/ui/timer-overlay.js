@@ -23,6 +23,7 @@ window.MatchTimer = (function () {
           playerIds: slot.playerId ? [slot.playerId] : [],
           avatarIds: p ? [p.avatarId] : [],
           theme: th,
+          fighterId: slot.fighterId,
           totalMs: 0,
           eliminated: false
         };
@@ -55,6 +56,7 @@ window.MatchTimer = (function () {
           ? [p1?.avatarId, p2?.avatarId].filter(Boolean)
           : [p1?.avatarId].filter(Boolean),
         theme: th,
+        fighterId: l[`t${teamNum}f1`],
         totalMs: 0,
         eliminated: false
       };
@@ -467,7 +469,7 @@ window.MatchTimer = (function () {
 
         <button type="button" class="timer-tap-zone ${stateCls} ${s.paused ? 'is-paused' : ''}" id="timer-tap-zone" ${s.paused ? 'aria-disabled="true"' : ''}>
           <div class="timer-active-banner">
-            <span class="timer-active-emblem">${activeSide.theme.emblem}</span>
+            <span class="timer-active-emblem">${FighterArt.html(activeSide.fighterId, activeSide.theme.emblem)}</span>
             <div>
               <div class="timer-active-lbl">${esc(t('timerActiveTurnLbl'))}</div>
               <div class="timer-active-name">${esc(activeSide.label)}</div>

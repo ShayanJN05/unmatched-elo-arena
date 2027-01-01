@@ -176,7 +176,7 @@ window.LogTab = (function () {
       return `
         <button type="button" class="picker-fcard ${selected}" data-pick-id="${esc(f.id)}"
           style="--f-primary:${th.primary};--f-accent:${th.accent};--f-bg:${th.bgTint};--f-surface:${th.surface2Tint};--f-border:${th.borderTint};">
-          <span class="picker-fcard-icon">${th.emblem}</span>
+          <span class="picker-fcard-icon">${FighterArt.html(f.id, th.emblem)}</span>
           <span class="picker-fcard-name">${esc(f.name)}</span>
           <span class="picker-fcard-meta">${esc(f.setName)}</span>
         </button>
@@ -375,7 +375,7 @@ window.LogTab = (function () {
                 </div>
 
                 <button type="button" class="fighter-hero-btn" data-pick-fighter="ffa:${idx}">
-                  <span class="fighter-hero-emblem">${th.emblem}</span>
+                  <span class="fighter-hero-emblem">${FighterArt.html(slot.fighterId, th.emblem)}</span>
                   <span class="fighter-hero-name">${esc(f ? f.name : t('selectFighterBadge'))}</span>
                   <span class="fighter-hero-sub">${esc(t('tapFighterHint'))}</span>
                 </button>
@@ -480,7 +480,7 @@ window.LogTab = (function () {
           </div>
 
           <button type="button" class="fighter-hero-btn" data-pick-fighter="${f1Key}">
-            <span class="fighter-hero-emblem">${th.emblem}</span>
+            <span class="fighter-hero-emblem">${FighterArt.html(state.log[f1Key], th.emblem)}</span>
             <span class="fighter-hero-name">${esc(f1 ? f1.name : t('selectFighterBadge'))}</span>
             <span class="fighter-hero-sub">${esc(t('tapFighterHint'))}</span>
           </button>
